@@ -21,6 +21,12 @@ export interface Student {
   parentId?: string;
 }
 
+export interface EvidencePhoto {
+  id: string;
+  name: string;
+  dataUrl: string;
+}
+
 export interface CounselingReport {
   id: string;
   reportNumber: string;
@@ -40,6 +46,7 @@ export interface CounselingReport {
   counselorAdvice: string;
   status: CaseStatus;
   action: string;
+  evidencePhotos?: EvidencePhoto[];
   createdAt: string;
 }
 
@@ -60,4 +67,6 @@ export interface DropdownOptions {
   actions: string[];
   methods: string[];
   statuses: CaseStatus[];
+  classes: string[];
+  homeroomTeachers: string[];
 }

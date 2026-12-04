@@ -1,8 +1,8 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import { CounselingReport } from "@/types";
-import { X, Calendar, User, BookOpen, FileText, AlertTriangle, CheckCircle2 } from "lucide-react";
+import { X, Calendar, User, BookOpen, FileText, AlertTriangle, CheckCircle2, Image as ImageIcon, ZoomIn } from "lucide-react";
 import { formatDate } from "@/lib/utils";
 
 interface DetailModalProps {
@@ -11,6 +11,8 @@ interface DetailModalProps {
 }
 
 export function DetailModal({ report, onClose }: DetailModalProps) {
+  const [previewPhotoUrl, setPreviewPhotoUrl] = useState<string | null>(null);
+
   if (!report) return null;
 
   const levelStyle: Record<string, { bg: string; color: string }> = {
@@ -124,6 +126,36 @@ export function DetailModal({ report, onClose }: DetailModalProps) {
               </div>
             </div>
           </div>
+
+          {/* Bukti Konseling (Foto) */}
+          {report.evidencePhotos && report.evidencePhotos.length > 0 && (
+            <div>
+              <h4 className="text-[10px] font-bold uppercase tracking-widest mb-2 flex items-center" style={{ color: "var(--muted-light)" }}>
+                <ImageIcon className="w-3 h-3 mr-1" style={{ color: "#1e3a5f" }} /> Bukti Konseling ({report.evidencePhotos.length} Foto)
+              </h4>
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                {report.evidencePhotos.map((photo) => (
+                  <button
+                    key={photo.id}
+                    type="button"
+                    onClick={() => setPreviewPhotoUrl(photo.dataUrl)}
+                    className="group relative rounded border overflow-hidden text-left transition-opacity hover:opacity-95"
+                    style={{ borderColor: "var(--card-border)" }}
+                  >
+                    <div className="aspect-[4/3] w-full overflow-hidden bg-gray-100">
+                      <img src={photo.dataUrl} alt={photo.name} className="w-full h-full object-cover" />
+                    </div>
+                    <div className="absolute inset-0 bg-black/0 group-hover:bg-black/25 transition-colors flex items-center justify-center">
+                      <ZoomIn className="w-5 h-5 text-white opacity-0 group-hover:opacity-100 transition-opacity" />
+                    </div>
+                    <div className="px-2 py-1 text-[10px] truncate bg-white border-t" style={{ borderColor: "var(--card-border)", color: "var(--muted)" }}>
+                      {photo.name}
+                    </div>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Footer */}
@@ -133,6 +165,29 @@ export function DetailModal({ report, onClose }: DetailModalProps) {
           </button>
         </div>
       </div>
+
+      {/* Lightbox Preview */}
+      {previewPhotoUrl && (
+        <div
+          className="fixed inset-0 z-[60] flex items-center justify-center p-4"
+          style={{ background: "rgba(0,0,0,0.75)" }}
+          onClick={() => setPreviewPhotoUrl(null)}
+        >
+          <button
+            type="button"
+            onClick={() => setPreviewPhotoUrl(null)}
+            className="absolute top-4 right-4 p-2 rounded-full bg-white text-gray-800 shadow-lg"
+          >
+            <X className="w-5 h-5" />
+          </button>
+          <img
+            src={previewPhotoUrl}
+            alt="Preview bukti konseling"
+            className="max-w-full max-h-[85vh] rounded shadow-2xl object-contain"
+            onClick={(e) => e.stopPropagation()}
+          />
+        </div>
+      )}
     </div>
   );
 }

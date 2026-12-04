@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import { CounselingReport, UserRole } from "@/types";
-import { Search, Plus, Eye, Calendar, Pencil, Trash2 } from "lucide-react";
+import { Search, Plus, Eye, Calendar, Pencil, Trash2, Image as ImageIcon } from "lucide-react";
 
 interface CounselingTableProps {
   reports: CounselingReport[];
@@ -186,7 +186,14 @@ export function CounselingTable({ reports, userRole, onOpenNewForm, onSelectRepo
                       <td className="px-4 py-3 whitespace-nowrap" style={{ color: "var(--muted)" }}>{r.counselorName}</td>
                       <td className="px-4 py-3">
                         <p className="font-semibold" style={{ color: "var(--foreground)" }}>{r.action}</p>
-                        <p className="text-[10px]" style={{ color: "var(--muted)" }}>{r.status}</p>
+                        <div className="flex items-center gap-2 mt-0.5">
+                          <span className="text-[10px]" style={{ color: "var(--muted)" }}>{r.status}</span>
+                          {r.evidencePhotos && r.evidencePhotos.length > 0 && (
+                            <span className="inline-flex items-center text-[10px] font-medium px-1.5 py-0.2 rounded" style={{ background: "#eef2f7", color: "#1e3a5f" }}>
+                              <ImageIcon className="w-2.5 h-2.5 mr-0.5" /> {r.evidencePhotos.length}
+                            </span>
+                          )}
+                        </div>
                       </td>
                     </tr>
 

@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { UserRole, CounselingReport, AppNotification, DropdownOptions, User } from "@/types";
+import { UserRole, CounselingReport, AppNotification, DropdownOptions, User, Student } from "@/types";
 import {
   MOCK_USERS,
   MOCK_STUDENTS,
@@ -24,6 +24,7 @@ export default function HomePage() {
   const [currentView, setCurrentView] = useState<"PORTAL_HUB" | "COUNSELING_VIEW" | "COUNSELING_FORM">("PORTAL_HUB");
 
   // Data
+  const [students, setStudents] = useState<Student[]>(MOCK_STUDENTS);
   const [reports, setReports] = useState<CounselingReport[]>(INITIAL_REPORTS);
   const [notifications, setNotifications] = useState<AppNotification[]>(INITIAL_NOTIFICATIONS);
   const [dropdownOptions, setDropdownOptions] = useState<DropdownOptions>(INITIAL_DROPDOWN_OPTIONS);
@@ -57,19 +58,38 @@ export default function HomePage() {
     });
   };
 
-  // Handle Submit
-  const handleSubmitReport = (newReport: CounselingReport) => {
-    setReports((prev) => [newReport, ...prev]);
+  // Handle Add New Student
+  const handleAddNewStudent = (newStudent: Student) => {
+    setStudents((prev) => {
+      const exists = prev.some((s) => s.fullName.toLowerCase() === newStudent.fullName.toLowerCase());
+      return exists ? prev : [...prev, newStudent];
+    });
+    handleAddNewOption("classes", newStudent.className);
+    handleAddNewOption("homeroomTeachers", newStudent.homeroomTeacher);
+  };
+
+  // Handle Submit (Create or Edit)
+  const handleSubmitReport = (submittedReport: CounselingReport) => {
+    if (editingReport) {
+      setReports((prev) => prev.map((r) => (r.id === submittedReport.id ? submittedReport : r)));
+      setEditingReport(null);
+      setCurrentView("COUNSELING_VIEW");
+      setToastMessage(`Laporan ${submittedReport.reportNumber} berhasil diperbarui.`);
+      setTimeout(() => setToastMessage(null), 4000);
+      return;
+    }
+
+    setReports((prev) => [submittedReport, ...prev]);
 
     const newNotifs: AppNotification[] = [];
-    const student = MOCK_STUDENTS.find((s) => s.id === newReport.studentId);
+    const student = students.find((s) => s.id === submittedReport.studentId);
     if (student?.parentId) {
       newNotifs.push({
         id: "notif-" + Date.now() + "-p",
         userId: student.parentId,
-        reportId: newReport.id,
-        title: `Laporan Konseling Baru: ${newReport.studentName}`,
-        message: `${newReport.counselorName} menambahkan catatan konseling dengan tindakan '${newReport.action}'.`,
+        reportId: submittedReport.id,
+        title: `Laporan Konseling Baru: ${submittedReport.studentName}`,
+        message: `${submittedReport.counselorName} menambahkan catatan konseling dengan tindakan '${submittedReport.action}'.`,
         isRead: false,
         createdAt: new Date().toISOString(),
       });
@@ -77,15 +97,15 @@ export default function HomePage() {
     newNotifs.push({
       id: "notif-" + Date.now() + "-b",
       userId: "user-bod-1",
-      reportId: newReport.id,
-      title: `Laporan Kasus [${newReport.problemLevel}] - ${newReport.className}`,
-      message: `Kasus baru: ${newReport.studentName} (${newReport.className}) oleh ${newReport.counselorName}.`,
+      reportId: submittedReport.id,
+      title: `Laporan Kasus [${submittedReport.problemLevel}] - ${submittedReport.className}`,
+      message: `Kasus baru: ${submittedReport.studentName} (${submittedReport.className}) oleh ${submittedReport.counselorName}.`,
       isRead: false,
       createdAt: new Date().toISOString(),
     });
     setNotifications((prev) => [...newNotifs, ...prev]);
     setCurrentView("COUNSELING_VIEW");
-    setToastMessage(`Laporan ${newReport.reportNumber} berhasil disimpan.`);
+    setToastMessage(`Laporan ${submittedReport.reportNumber} berhasil disimpan.`);
     setTimeout(() => setToastMessage(null), 4000);
   };
 
@@ -208,7 +228,10 @@ export default function HomePage() {
             <CounselingTable
               reports={visibleReports}
               userRole={activeRole}
-              onOpenNewForm={() => setCurrentView("COUNSELING_FORM")}
+              onOpenNewForm={() => {
+                setEditingReport(null);
+                setCurrentView("COUNSELING_FORM");
+              }}
               onSelectReport={(rep) => setSelectedReport(rep)}
               onEditReport={(rep) => {
                 setEditingReport(rep);
@@ -226,12 +249,17 @@ export default function HomePage() {
         {/* FORM INPUT */}
         {currentView === "COUNSELING_FORM" && activeRole === "BK" && (
           <CounselingForm
-            students={MOCK_STUDENTS}
+            students={students}
             currentUser={loggedInUser}
             options={dropdownOptions}
+            initialData={editingReport}
             onAddNewOption={handleAddNewOption}
+            onAddNewStudent={handleAddNewStudent}
             onSubmitReport={handleSubmitReport}
-            onCancel={() => setCurrentView("COUNSELING_VIEW")}
+            onCancel={() => {
+              setEditingReport(null);
+              setCurrentView("COUNSELING_VIEW");
+            }}
           />
         )}
       </main>

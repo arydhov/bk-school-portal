@@ -79,7 +79,7 @@ export const MOCK_STUDENTS: Student[] = [
     nis: "20241005",
     fullName: "KAYNDRA NADHIF ABYAKTA ARAFA",
     className: "XI F1",
-    homeroomTeacher: "Desi Nurhaddiyanti, S. Pd.,Gr.",
+    homeroomTeacher: "Desi Nurhaddiyanti, S.Pd. Gr.",
   },
 ];
 
@@ -110,6 +110,15 @@ export const INITIAL_DROPDOWN_OPTIONS: DropdownOptions = {
   ],
   methods: ["INDIVIDUAL", "CLASSICAL", "PARENTING", "HOME VISIT"],
   statuses: ["MONITORING", "REFERRAL", "CLEAR"],
+  classes: ["X F1", "X F2", "X F3", "XI F1", "XI F2", "XI F3", "XII F1", "XII F2", "XII F3"],
+  homeroomTeachers: [
+    "Muhammad Ardiansyah S.Pd. Gr.",
+    "Derisma, S.Pd. Gr.",
+    "Desi Nurhaddiyanti, S.Pd. Gr.",
+    "Rina Kartika, S.Pd.",
+    "Ahmad Fauzi, M.Pd.",
+    "Siti Nurhaliza, S.Pd. Gr.",
+  ],
 };
 
 export const INITIAL_REPORTS: CounselingReport[] = [
