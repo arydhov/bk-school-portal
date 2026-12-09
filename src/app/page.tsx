@@ -1,30 +1,36 @@
 "use client";
 
 import React, { useState } from "react";
-import { UserRole, CounselingReport, AppNotification, DropdownOptions, User, Student } from "@/types";
+import { UserRole, CounselingReport, AppNotification, DropdownOptions, User, Student, AlumniRecord } from "@/types";
 import {
   MOCK_USERS,
   MOCK_STUDENTS,
   INITIAL_DROPDOWN_OPTIONS,
   INITIAL_REPORTS,
   INITIAL_NOTIFICATIONS,
+  INITIAL_ALUMNI,
 } from "@/lib/mock-data";
 import { LoginPage } from "@/components/auth/LoginPage";
 import { Navbar } from "@/components/layout/Navbar";
 import { CounselingTable } from "@/components/counseling/CounselingTable";
 import { CounselingForm } from "@/components/counseling/CounselingForm";
 import { DetailModal } from "@/components/counseling/DetailModal";
-import { ClipboardList, Users, CalendarCheck2, DollarSign, ArrowRight, CheckCircle } from "lucide-react";
+import { IndividualProfilingView } from "@/components/profiling/IndividualProfilingView";
+import { AlumniDatabaseView } from "@/components/alumni/AlumniDatabaseView";
+import { ClipboardList, Users, GraduationCap, DollarSign, ArrowRight, CheckCircle } from "lucide-react";
 
 export default function HomePage() {
   // Auth State
   const [loggedInUser, setLoggedInUser] = useState<User | null>(null);
 
   // Navigation
-  const [currentView, setCurrentView] = useState<"PORTAL_HUB" | "COUNSELING_VIEW" | "COUNSELING_FORM">("PORTAL_HUB");
+  const [currentView, setCurrentView] = useState<
+    "PORTAL_HUB" | "COUNSELING_VIEW" | "COUNSELING_FORM" | "PROFILING_VIEW" | "ALUMNI_VIEW"
+  >("PORTAL_HUB");
 
   // Data
   const [students, setStudents] = useState<Student[]>(MOCK_STUDENTS);
+  const [alumni, setAlumni] = useState<AlumniRecord[]>(INITIAL_ALUMNI);
   const [reports, setReports] = useState<CounselingReport[]>(INITIAL_REPORTS);
   const [notifications, setNotifications] = useState<AppNotification[]>(INITIAL_NOTIFICATIONS);
   const [dropdownOptions, setDropdownOptions] = useState<DropdownOptions>(INITIAL_DROPDOWN_OPTIONS);
@@ -119,6 +125,14 @@ export default function HomePage() {
     return true;
   });
 
+  // Filter visible students for Profiling
+  const visibleStudents = students.filter((s) => {
+    if (activeRole === "WALI_MURID") {
+      return s.parentId === loggedInUser.id;
+    }
+    return true;
+  });
+
   // Menu items for Portal Hub
   const menuItems = [
     {
@@ -129,8 +143,22 @@ export default function HomePage() {
       active: true,
       onClick: () => setCurrentView("COUNSELING_VIEW"),
     },
-    { key: "master", icon: Users, title: "Master Siswa & Kelas", desc: "Manajemen biodata siswa, rombel kelas per tahun ajaran.", active: false },
-    { key: "attendance", icon: CalendarCheck2, title: "Presensi Kehadiran", desc: "Rekam kehadiran harian dan integrasi absensi.", active: false },
+    {
+      key: "profiling",
+      icon: Users,
+      title: "Individual Profiling Record",
+      desc: "Rekam profil siswa, gaya belajar, minat bakat, target karir, dan riwayat bimbingan.",
+      active: true,
+      onClick: () => setCurrentView("PROFILING_VIEW"),
+    },
+    {
+      key: "alumni",
+      icon: GraduationCap,
+      title: "Database Alumni",
+      desc: "Rekam jejak lulusan, sebaran perguruan tinggi (PTN/PTS/LN), kedinasan, dan karir alumni.",
+      active: true,
+      onClick: () => setCurrentView("ALUMNI_VIEW"),
+    },
     { key: "finance", icon: DollarSign, title: "Keuangan & SPP", desc: "Tagihan SPP, riwayat pembayaran, dan bukti transfer.", active: false },
   ];
 
@@ -261,6 +289,68 @@ export default function HomePage() {
               setCurrentView("COUNSELING_VIEW");
             }}
           />
+        )}
+
+        {/* INDIVIDUAL PROFILING RECORD */}
+        {currentView === "PROFILING_VIEW" && (
+          <div className="space-y-4">
+            <div className="flex items-center justify-between pb-3 border-b" style={{ borderColor: "var(--card-border)" }}>
+              <button type="button" onClick={() => setCurrentView("PORTAL_HUB")} className="text-xs font-medium" style={{ color: "var(--muted)" }}>← Menu Utama</button>
+              <span className="text-[10px] font-bold uppercase tracking-widest px-2 py-1 rounded" style={{ background: "#e8edf4", color: "#1e3a5f" }}>Individual Profiling Record</span>
+            </div>
+            <IndividualProfilingView
+              students={visibleStudents}
+              reports={visibleReports}
+              userRole={activeRole}
+              options={dropdownOptions}
+              onAddNewOption={handleAddNewOption}
+              onSaveStudent={(saved, isNew) => {
+                if (isNew) {
+                  handleAddNewStudent(saved);
+                  setToastMessage(`Profil siswa ${saved.fullName} berhasil ditambahkan.`);
+                } else {
+                  setStudents((prev) => prev.map((s) => (s.id === saved.id ? saved : s)));
+                  handleAddNewOption("classes", saved.className);
+                  handleAddNewOption("homeroomTeachers", saved.homeroomTeacher);
+                  setToastMessage(`Profil siswa ${saved.fullName} berhasil diperbarui.`);
+                }
+                setTimeout(() => setToastMessage(null), 4000);
+              }}
+              onSelectReport={(rep) => setSelectedReport(rep)}
+            />
+          </div>
+        )}
+
+        {/* DATABASE ALUMNI */}
+        {currentView === "ALUMNI_VIEW" && (
+          <div className="space-y-4">
+            <div className="flex items-center justify-between pb-3 border-b" style={{ borderColor: "var(--card-border)" }}>
+              <button type="button" onClick={() => setCurrentView("PORTAL_HUB")} className="text-xs font-medium" style={{ color: "var(--muted)" }}>← Menu Utama</button>
+              <span className="text-[10px] font-bold uppercase tracking-widest px-2 py-1 rounded" style={{ background: "#e8edf4", color: "#1e3a5f" }}>Database Alumni</span>
+            </div>
+            <AlumniDatabaseView
+              alumni={alumni}
+              userRole={activeRole}
+              options={dropdownOptions}
+              onAddNewOption={handleAddNewOption}
+              onSaveAlumni={(record, isNew) => {
+                if (isNew) {
+                  setAlumni((prev) => [record, ...prev]);
+                  setToastMessage(`Data alumni ${record.fullName} berhasil ditambahkan.`);
+                } else {
+                  setAlumni((prev) => prev.map((a) => (a.id === record.id ? record : a)));
+                  setToastMessage(`Data alumni ${record.fullName} berhasil diperbarui.`);
+                }
+                handleAddNewOption("classes", record.lastClass);
+                setTimeout(() => setToastMessage(null), 4000);
+              }}
+              onDeleteAlumni={(id) => {
+                setAlumni((prev) => prev.filter((a) => a.id !== id));
+                setToastMessage("Data alumni berhasil dihapus.");
+                setTimeout(() => setToastMessage(null), 4000);
+              }}
+            />
+          </div>
         )}
       </main>
 

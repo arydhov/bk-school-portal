@@ -19,6 +19,27 @@ export interface Student {
   className: string;
   homeroomTeacher: string;
   parentId?: string;
+  learningStyle?: "Visual" | "Auditori" | "Kinestetik" | "Campuran";
+  interests?: string;
+  careerGoal?: string;
+  personalityNotes?: string;
+  achievements?: string;
+  parentPhone?: string;
+}
+
+export type AlumniPathway = "PTN" | "PTS" | "Luar Negeri" | "Kedinasan" | "Bekerja / Wirausaha";
+
+export interface AlumniRecord {
+  id: string;
+  fullName: string;
+  graduationYear: string;
+  lastClass: string;
+  pathway: AlumniPathway;
+  institution: string;
+  majorOrRole: string;
+  location: string;
+  contact?: string;
+  notes?: string;
 }
 
 export interface EvidencePhoto {
