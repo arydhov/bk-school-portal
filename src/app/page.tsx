@@ -17,7 +17,7 @@ import { CounselingForm } from "@/components/counseling/CounselingForm";
 import { DetailModal } from "@/components/counseling/DetailModal";
 import { IndividualProfilingView } from "@/components/profiling/IndividualProfilingView";
 import { AlumniDatabaseView } from "@/components/alumni/AlumniDatabaseView";
-import { ClipboardList, Users, GraduationCap, DollarSign, ArrowRight, CheckCircle } from "lucide-react";
+import { ClipboardList, Users, GraduationCap, ArrowRight, CheckCircle } from "lucide-react";
 
 export default function HomePage() {
   // Auth State
@@ -159,7 +159,6 @@ export default function HomePage() {
       active: true,
       onClick: () => setCurrentView("ALUMNI_VIEW"),
     },
-    { key: "finance", icon: DollarSign, title: "Keuangan & SPP", desc: "Tagihan SPP, riwayat pembayaran, dan bukti transfer.", active: false },
   ];
 
   return (
@@ -204,7 +203,7 @@ export default function HomePage() {
             {/* Menu Grid */}
             <div>
               <h2 className="text-xs font-bold uppercase tracking-widest mb-4" style={{ color: "var(--muted)" }}>Modul Sistem</h2>
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                 {menuItems.map((item) => {
                   const Icon = item.icon;
                   return (
