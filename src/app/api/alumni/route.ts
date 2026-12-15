@@ -22,7 +22,17 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Akses ditolak." }, { status: 403 });
     }
 
-    const body = await req.json();
+    const body = (await req.json()) as {
+      fullName?: string;
+      graduationYear?: string;
+      lastClass?: string;
+      pathway?: string;
+      institution?: string;
+      majorOrRole?: string;
+      location?: string;
+      contact?: string;
+      notes?: string;
+    };
     const lastClass = String(body.lastClass || "").trim();
     if (lastClass) {
       await sbInsert(

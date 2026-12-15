@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { sbInsert, sbSelect } from "@/lib/supabase-rest";
 import { getSessionUser } from "@/lib/auth";
+import { extractR2KeyFromFileUrl, uploadDataUrlToR2 } from "@/lib/storage/r2";
 
 const UUID_REGEX =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -38,7 +39,24 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Akses ditolak." }, { status: 403 });
     }
 
-    const body = await req.json();
+    const body = (await req.json()) as {
+      studentId?: string;
+      studentName?: string;
+      className?: string;
+      homeroomTeacher?: string;
+      reportNumber?: string;
+      counselingDate?: string;
+      aspect?: string;
+      indicator?: string;
+      behaviorItem?: string;
+      problemLevel?: string;
+      counselingMethod?: string;
+      bapContent?: string;
+      counselorAdvice?: string;
+      status?: string;
+      action?: string;
+      evidencePhotos?: { name: string; dataUrl: string }[];
+    };
     const studentName = String(body.studentName || "").trim();
     const className = String(body.className || "").trim();
     const homeroomTeacher = String(body.homeroomTeacher || "").trim();
@@ -122,20 +140,51 @@ export async function POST(req: Request) {
       : [];
     let savedPhotos: { id: string; name: string; dataUrl: string }[] = [];
     if (photosInput.length > 0) {
+      const preparedPhotos = await Promise.all(
+        photosInput.map(async (p, idx) => {
+          const fileName = p.name || `bukti-${idx + 1}.jpg`;
+          const existingR2Key = extractR2KeyFromFileUrl(p.dataUrl);
+          if (existingR2Key) {
+            return {
+              report_id: createdReport.id,
+              file_name: fileName,
+              r2_key: existingR2Key,
+              file_url: p.dataUrl,
+              mime_type: "image/jpeg",
+              uploaded_by: sessionUser.id,
+            };
+          }
+          const uploaded = await uploadDataUrlToR2(
+            p.dataUrl,
+            fileName,
+            createdReport.report_number
+          );
+          if (uploaded) {
+            return {
+              report_id: createdReport.id,
+              file_name: fileName,
+              r2_key: uploaded.r2Key,
+              file_url: uploaded.fileUrl,
+              mime_type: uploaded.mimeType,
+              uploaded_by: sessionUser.id,
+            };
+          }
+          return {
+            report_id: createdReport.id,
+            file_name: fileName,
+            r2_key: `inline/${createdReport.id}/${idx + 1}`,
+            file_url: p.dataUrl,
+            mime_type: "image/jpeg",
+            uploaded_by: sessionUser.id,
+          };
+        })
+      );
+
       const insertedPhotos = await sbInsert<{
         id: string;
         file_name: string;
         file_url: string;
-      }>(
-        "report_attachments",
-        photosInput.map((p, idx) => ({
-          report_id: createdReport.id,
-          file_name: p.name || `bukti-${idx + 1}.jpg`,
-          r2_key: `inline/${createdReport.id}/${idx + 1}`,
-          file_url: p.dataUrl,
-          uploaded_by: sessionUser.id,
-        }))
-      );
+      }>("report_attachments", preparedPhotos);
       savedPhotos = insertedPhotos.map((att) => ({
         id: att.id,
         name: att.file_name,

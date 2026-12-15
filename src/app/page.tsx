@@ -69,8 +69,8 @@ export default function HomePage() {
   useEffect(() => {
     let active = true;
     fetch("/api/bootstrap")
-      .then((res) => res.json())
-      .then((data: PortalDataPayload) => {
+      .then((res) => res.json() as Promise<PortalDataPayload>)
+      .then((data) => {
         if (!active) return;
         applyPortalData(data);
       })
@@ -103,8 +103,8 @@ export default function HomePage() {
   if (!loggedInUser) {
     return (
       <LoginPage
-        onLoginSuccess={(data: PortalDataPayload) => {
-          applyPortalData(data);
+        onLoginSuccess={(data) => {
+          applyPortalData(data as unknown as PortalDataPayload);
           setCurrentView("PORTAL_HUB");
         }}
       />
@@ -154,16 +154,21 @@ export default function HomePage() {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(submittedReport),
         });
-        const json = await res.json();
+        const json = (await res.json()) as {
+          error?: string;
+          report: CounselingReport;
+          createdStudent?: Student | null;
+        };
         if (!res.ok) {
           showToast(json.error || "Gagal memperbarui laporan.", true);
           return;
         }
         setReports((prev) => prev.map((r) => (r.id === json.report.id ? json.report : r)));
         if (json.createdStudent) {
+          const createdSt = json.createdStudent;
           setStudents((prev) => [
-            ...prev.filter((s) => s.fullName.toLowerCase() !== json.createdStudent.fullName.toLowerCase()),
-            json.createdStudent,
+            ...prev.filter((s) => s.fullName.toLowerCase() !== createdSt.fullName.toLowerCase()),
+            createdSt,
           ]);
         }
         setEditingReport(null);
@@ -177,7 +182,12 @@ export default function HomePage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(submittedReport),
       });
-      const json = await res.json();
+      const json = (await res.json()) as {
+        error?: string;
+        report: CounselingReport;
+        createdStudent?: Student | null;
+        notifications?: AppNotification[];
+      };
       if (!res.ok) {
         showToast(json.error || "Gagal menyimpan laporan.", true);
         return;
@@ -185,13 +195,15 @@ export default function HomePage() {
 
       setReports((prev) => [json.report, ...prev]);
       if (json.createdStudent) {
+        const createdSt = json.createdStudent;
         setStudents((prev) => [
-          ...prev.filter((s) => s.fullName.toLowerCase() !== json.createdStudent.fullName.toLowerCase()),
-          json.createdStudent,
+          ...prev.filter((s) => s.fullName.toLowerCase() !== createdSt.fullName.toLowerCase()),
+          createdSt,
         ]);
       }
       if (Array.isArray(json.notifications) && json.notifications.length > 0) {
-        setNotifications((prev) => [...json.notifications, ...prev]);
+        const createdNotifs = json.notifications;
+        setNotifications((prev) => [...createdNotifs, ...prev]);
       }
       setCurrentView("COUNSELING_VIEW");
       showToast(`Laporan ${json.report.reportNumber} berhasil disimpan ke Supabase.`);
@@ -411,7 +423,10 @@ export default function HomePage() {
                       body: JSON.stringify(saved),
                     }
                   );
-                  const json = await res.json();
+                  const json = (await res.json()) as {
+                    error?: string;
+                    student: Student;
+                  };
                   if (!res.ok) {
                     showToast(json.error || "Gagal menyimpan profil siswa.", true);
                     return null;
@@ -460,7 +475,10 @@ export default function HomePage() {
                       body: JSON.stringify(record),
                     }
                   );
-                  const json = await res.json();
+                  const json = (await res.json()) as {
+                    error?: string;
+                    alumni: AlumniRecord;
+                  };
                   if (!res.ok) {
                     showToast(json.error || "Gagal menyimpan data alumni.", true);
                     return;

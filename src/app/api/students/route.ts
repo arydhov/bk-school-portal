@@ -23,7 +23,18 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Akses ditolak." }, { status: 403 });
     }
 
-    const body = await req.json();
+    const body = (await req.json()) as {
+      fullName?: string;
+      className?: string;
+      homeroomTeacher?: string;
+      nis?: string;
+      learningStyle?: string;
+      interests?: string;
+      careerGoal?: string;
+      personalityNotes?: string;
+      achievements?: string;
+      parentPhone?: string;
+    };
     const fullName = String(body.fullName || "").trim();
     const className = String(body.className || "").trim();
     const homeroomTeacher = String(body.homeroomTeacher || "").trim();

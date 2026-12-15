@@ -4,7 +4,7 @@ import React, { useState } from "react";
 import { Mail, Lock, Eye, EyeOff, LogIn, GraduationCap, ShieldCheck } from "lucide-react";
 
 interface LoginPageProps {
-  onLoginSuccess: (data: any) => void;
+  onLoginSuccess: (data: Record<string, unknown>) => void;
 }
 
 export function LoginPage({ onLoginSuccess }: LoginPageProps) {
@@ -34,7 +34,7 @@ export function LoginPage({ onLoginSuccess }: LoginPageProps) {
           password,
         }),
       });
-      const json = await res.json();
+      const json = (await res.json()) as { error?: string } & Record<string, unknown>;
       if (!res.ok) {
         setError(json.error || "Email atau password salah. Silakan coba lagi.");
         setIsLoading(false);

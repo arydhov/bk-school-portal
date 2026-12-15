@@ -91,6 +91,7 @@ export function CounselingForm({
   const [action, setAction] = useState(initialData?.action || options.actions[0] || "CLEAR");
   const [evidencePhotos, setEvidencePhotos] = useState<EvidencePhoto[]>(initialData?.evidencePhotos || []);
   const [isDragging, setIsDragging] = useState(false);
+  const [isUploadingPhoto, setIsUploadingPhoto] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -131,17 +132,48 @@ export function CounselingForm({
       return;
     }
 
+    setIsUploadingPhoto(true);
     try {
       const processed = await Promise.all(
-        imageFiles.map(async (file, idx) => ({
-          id: `photo-${Date.now()}-${idx}`,
-          name: file.name,
-          dataUrl: await compressImageFile(file),
-        }))
+        imageFiles.map(async (file, idx) => {
+          const compressedDataUrl = await compressImageFile(file);
+          try {
+            const res = await fetch("/api/evidence", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                name: file.name,
+                dataUrl: compressedDataUrl,
+                folder: initialData?.reportNumber || "counseling",
+              }),
+            });
+            if (res.ok) {
+              const uploaded = (await res.json()) as {
+                id?: string;
+                name?: string;
+                dataUrl: string;
+              };
+              return {
+                id: uploaded.id || `photo-${Date.now()}-${idx}`,
+                name: uploaded.name || file.name,
+                dataUrl: uploaded.dataUrl,
+              };
+            }
+          } catch {
+            // Fallback to compressed dataUrl
+          }
+          return {
+            id: `photo-${Date.now()}-${idx}`,
+            name: file.name,
+            dataUrl: compressedDataUrl,
+          };
+        })
       );
       setEvidencePhotos((prev) => [...prev, ...processed]);
     } catch {
       setError("Gagal memproses salah satu foto. Silakan coba lagi.");
+    } finally {
+      setIsUploadingPhoto(false);
     }
   };
 
@@ -390,7 +422,7 @@ export function CounselingForm({
             >
               <Upload className="w-6 h-6 mx-auto mb-2" style={{ color: "var(--primary)" }} />
               <p className="text-xs font-semibold" style={{ color: "var(--foreground)" }}>
-                Klik atau seret foto ke sini untuk mengunggah
+                {isUploadingPhoto ? "Mengunggah foto ke Cloudflare R2..." : "Klik atau seret foto ke sini untuk mengunggah"}
               </p>
               <p className="text-[11px] mt-1" style={{ color: "var(--muted)" }}>
                 Format JPG, PNG, WEBP &middot; Maksimal {MAX_PHOTOS} foto ({evidencePhotos.length}/{MAX_PHOTOS} terunggah)
@@ -439,8 +471,8 @@ export function CounselingForm({
           <button type="button" onClick={onCancel} className="px-4 py-2.5 text-xs font-semibold rounded border transition-colors" style={{ borderColor: "var(--card-border)", color: "var(--muted)" }}>
             Batal
           </button>
-          <button type="submit" disabled={isSubmitting} className="flex items-center px-5 py-2.5 text-xs font-semibold rounded text-white transition-opacity hover:opacity-90 disabled:opacity-60" style={{ background: "#1e3a5f" }}>
-            <Send className="w-3.5 h-3.5 mr-1.5" /> {isSubmitting ? "Menyimpan..." : isEditing ? "Simpan Perubahan" : "Simpan & Kirim Notifikasi"}
+          <button type="submit" disabled={isSubmitting || isUploadingPhoto} className="flex items-center px-5 py-2.5 text-xs font-semibold rounded text-white transition-opacity hover:opacity-90 disabled:opacity-60" style={{ background: "#1e3a5f" }}>
+            <Send className="w-3.5 h-3.5 mr-1.5" /> {isUploadingPhoto ? "Mengunggah Foto..." : isSubmitting ? "Menyimpan..." : isEditing ? "Simpan Perubahan" : "Simpan & Kirim Notifikasi"}
           </button>
         </div>
       </form>

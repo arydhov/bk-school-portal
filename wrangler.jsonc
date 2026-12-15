@@ -14,6 +14,12 @@
 			"service": "bk-school-portal"
 		}
 	],
+	"r2_buckets": [
+		{
+			"binding": "EVIDENCE_BUCKET",
+			"bucket_name": "bk-connect-evidence"
+		}
+	],
 	"vars": {
 		"NEXT_PUBLIC_SUPABASE_URL": "https://ccupnhoqmufzqymhpmej.supabase.co",
 		"NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY": "sb_publishable_AxssTz3v1XsmpzdzcyfWRw_D-x2PjIO"

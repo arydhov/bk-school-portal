@@ -26,7 +26,17 @@ export async function PUT(
     }
 
     const { id } = await context.params;
-    const body = await req.json();
+    const body = (await req.json()) as {
+      fullName?: string;
+      graduationYear?: string;
+      lastClass?: string;
+      pathway?: string;
+      institution?: string;
+      majorOrRole?: string;
+      location?: string;
+      contact?: string;
+      notes?: string;
+    };
     const lastClass = String(body.lastClass || "").trim();
     if (lastClass) {
       await sbInsert(

@@ -7,7 +7,7 @@ import { DbUserRow, setSessionCookie, verifyPassword } from "@/lib/auth";
 export async function POST(req: Request) {
   try {
     await ensureSeeded();
-    const body = await req.json();
+    const body = (await req.json()) as { email?: string; password?: string };
     const email = String(body?.email || "").trim().toLowerCase();
     const password = String(body?.password || "");
 

@@ -9,7 +9,7 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Akses ditolak." }, { status: 403 });
     }
 
-    const body = await req.json();
+    const body = (await req.json()) as { category?: string; value?: string };
     const category = String(body.category || "");
     const value = String(body.value || "").trim();
     if (!category || !value) {
