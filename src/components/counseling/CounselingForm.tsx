@@ -101,7 +101,6 @@ export function CounselingForm({
     (s) => s.fullName.toLowerCase() === studentName.trim().toLowerCase()
   );
   const isNewStudent = Boolean(studentName.trim()) && !existingStudent;
-
   const studentOptions = students.map((s) => s.fullName);
 
   const handleSelectStudent = (name: string) => {
@@ -236,54 +235,71 @@ export function CounselingForm({
   };
 
   const sectionHeader = (num: number, title: string) => (
-    <div className="flex items-center space-x-2.5 pb-3 mb-4 border-b" style={{ borderColor: "var(--card-border)" }}>
-      <span className="w-6 h-6 rounded flex items-center justify-center text-[11px] font-bold text-white" style={{ background: "#1e3a5f" }}>{num}</span>
-      <h3 className="text-sm font-bold" style={{ color: "var(--foreground)" }}>{title}</h3>
+    <div className="flex items-center space-x-3 pb-3.5 mb-5 border-b border-[#eceef1]">
+      <span className="w-7 h-7 rounded-md flex items-center justify-center text-xs font-bold bg-label-primary">
+        {num}
+      </span>
+      <h3 className="text-base font-semibold" style={{ color: "#384551" }}>
+        {title}
+      </h3>
     </div>
   );
 
-  const levelOptions: { value: ProblemLevel; label: string; bg: string; activeBg: string; activeColor: string }[] = [
-    { value: "RINGAN", label: "RINGAN", bg: "var(--surface)", activeBg: "#2d5a3f", activeColor: "#fff" },
-    { value: "SEDANG", label: "SEDANG", bg: "var(--surface)", activeBg: "#b8860b", activeColor: "#fff" },
-    { value: "BERAT", label: "BERAT", bg: "var(--surface)", activeBg: "#943030", activeColor: "#fff" },
+  const levelOptions: { value: ProblemLevel; label: string; activeBg: string }[] = [
+    { value: "RINGAN", label: "RINGAN", activeBg: "#71dd37" },
+    { value: "SEDANG", label: "SEDANG", activeBg: "#ffab00" },
+    { value: "BERAT", label: "BERAT", activeBg: "#ff3e1d" },
   ];
 
-  const inputClass = "w-full px-3 py-2.5 rounded border text-sm outline-none transition-colors";
-
   return (
-    <div className="max-w-3xl mx-auto py-6 px-4">
-      <div className="mb-6">
-        <button type="button" onClick={onCancel} className="flex items-center text-xs font-medium mb-2 transition-colors" style={{ color: "var(--muted)" }} onMouseEnter={(e) => (e.currentTarget.style.color = "var(--foreground)")} onMouseLeave={(e) => (e.currentTarget.style.color = "var(--muted)")}>
-          <ArrowLeft className="w-3.5 h-3.5 mr-1" /> Kembali ke Daftar
+    <div className="max-w-4xl mx-auto space-y-6">
+      <div>
+        <button
+          type="button"
+          onClick={onCancel}
+          className="inline-flex items-center text-xs font-medium mb-2 text-[#697a8d] hover:text-[#696cff] transition-colors"
+        >
+          <ArrowLeft className="w-3.5 h-3.5 mr-1" /> Kembali ke Jurnal Konseling
         </button>
-        <h2 className="text-lg font-bold" style={{ color: "var(--foreground)" }}>
-          {isEditing ? "Edit Laporan Konseling" : "Formulir Laporan Konseling"}
+        <h2 className="text-xl font-semibold" style={{ color: "#384551" }}>
+          {isEditing ? "Edit Laporan Konseling" : "Formulir Laporan Konseling Baru"}
         </h2>
-        <p className="text-xs mt-0.5" style={{ color: "var(--muted)" }}>Isi seluruh kolom yang bertanda wajib (*) untuk menyimpan laporan.</p>
+        <p className="text-sm mt-0.5" style={{ color: "#697a8d" }}>
+          Isi seluruh kolom bertanda wajib (*) untuk menyimpan laporan dan mengirim notifikasi.
+        </p>
       </div>
 
       {error && (
-        <div className="mb-5 p-3 rounded border flex items-center text-xs font-medium" style={{ background: "#fce8e8", borderColor: "#f0d0d0", color: "#943030" }}>
-          <AlertCircle className="w-3.5 h-3.5 mr-2 shrink-0" />{error}
+        <div className="p-3.5 rounded-md flex items-center text-xs font-medium bg-label-danger">
+          <AlertCircle className="w-4 h-4 mr-2 shrink-0" />
+          {error}
         </div>
       )}
 
-      <form onSubmit={handleSubmit} className="space-y-5">
+      <form onSubmit={handleSubmit} className="space-y-6">
         {/* Section 1 */}
-        <div className="p-5 rounded border" style={{ background: "var(--card)", borderColor: "var(--card-border)" }}>
+        <div className="sneat-card p-6">
           {sectionHeader(1, "Data Identitas Siswa")}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
             <div>
-              <label className="block text-[11px] font-semibold uppercase tracking-wider mb-1.5" style={{ color: "var(--muted)" }}>Tanggal Konseling *</label>
-              <input type="date" value={counselingDate} onChange={(e) => setCounselingDate(e.target.value)} required className={inputClass} style={{ borderColor: "var(--card-border)", background: "var(--card)", color: "var(--foreground)" }} />
+              <label className="block text-xs font-medium uppercase tracking-wide mb-1.5" style={{ color: "#566a7f" }}>
+                Tanggal Konseling <span style={{ color: "#ff3e1d" }}>*</span>
+              </label>
+              <input
+                type="date"
+                value={counselingDate}
+                onChange={(e) => setCounselingDate(e.target.value)}
+                required
+                className="sneat-input px-3.5 py-2.5 text-sm"
+              />
             </div>
             <div>
               <div className="flex items-center justify-between mb-1.5">
-                <label className="block text-[11px] font-semibold uppercase tracking-wider" style={{ color: "var(--muted)" }}>
-                  Nama Siswa <span style={{ color: "#dc2626" }}>*</span>
+                <label className="block text-xs font-medium uppercase tracking-wide" style={{ color: "#566a7f" }}>
+                  Nama Siswa <span style={{ color: "#ff3e1d" }}>*</span>
                 </label>
                 {isNewStudent && (
-                  <span className="inline-flex items-center text-[10px] font-semibold px-1.5 py-0.5 rounded" style={{ background: "#eef2f7", color: "#1e3a5f" }}>
+                  <span className="inline-flex items-center text-[10px] font-semibold px-2 py-0.5 rounded bg-label-primary">
                     <UserPlus className="w-2.5 h-2.5 mr-1" /> Siswa Baru
                   </span>
                 )}
@@ -293,9 +309,7 @@ export function CounselingForm({
                 options={studentOptions}
                 value={studentName}
                 onChange={handleSelectStudent}
-                onAddNew={(newName) => {
-                  setStudentName(newName);
-                }}
+                onAddNew={(newName) => setStudentName(newName)}
                 required
               />
             </div>
@@ -321,75 +335,148 @@ export function CounselingForm({
         </div>
 
         {/* Section 2 */}
-        <div className="p-5 rounded border" style={{ background: "var(--card)", borderColor: "var(--card-border)" }}>
+        <div className="sneat-card p-6">
           {sectionHeader(2, "Klasifikasi Masalah")}
-          <div className="space-y-4">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <CreatableCombobox label="Aspek Masalah" options={options.aspects} value={aspect} onChange={setAspect} onAddNew={(v) => onAddNewOption("aspects", v)} required />
-              <CreatableCombobox label="Indikator Masalah" options={options.indicators} value={indicator} onChange={setIndicator} onAddNew={(v) => onAddNewOption("indicators", v)} required />
+          <div className="space-y-5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+              <CreatableCombobox
+                label="Aspek Masalah"
+                options={options.aspects}
+                value={aspect}
+                onChange={setAspect}
+                onAddNew={(v) => onAddNewOption("aspects", v)}
+                required
+              />
+              <CreatableCombobox
+                label="Indikator Masalah"
+                options={options.indicators}
+                value={indicator}
+                onChange={setIndicator}
+                onAddNew={(v) => onAddNewOption("indicators", v)}
+                required
+              />
             </div>
-            <CreatableCombobox label="Item Perilaku" options={options.behaviorItems} value={behaviorItem} onChange={setBehaviorItem} onAddNew={(v) => onAddNewOption("behaviorItems", v)} required />
+            <CreatableCombobox
+              label="Item Perilaku"
+              options={options.behaviorItems}
+              value={behaviorItem}
+              onChange={setBehaviorItem}
+              onAddNew={(v) => onAddNewOption("behaviorItems", v)}
+              required
+            />
             <div>
-              <label className="block text-[11px] font-semibold uppercase tracking-wider mb-2" style={{ color: "var(--muted)" }}>Level Masalah *</label>
-              <div className="grid grid-cols-3 gap-2">
-                {levelOptions.map((opt) => (
-                  <button key={opt.value} type="button" onClick={() => setProblemLevel(opt.value)} className="py-2 px-3 rounded border text-xs font-bold transition-all text-center" style={{
-                    background: problemLevel === opt.value ? opt.activeBg : opt.bg,
-                    color: problemLevel === opt.value ? opt.activeColor : "var(--muted)",
-                    borderColor: problemLevel === opt.value ? opt.activeBg : "var(--card-border)",
-                  }}>
-                    {opt.label}
-                  </button>
-                ))}
+              <label className="block text-xs font-medium uppercase tracking-wide mb-2" style={{ color: "#566a7f" }}>
+                Level Masalah <span style={{ color: "#ff3e1d" }}>*</span>
+              </label>
+              <div className="grid grid-cols-3 gap-3">
+                {levelOptions.map((opt) => {
+                  const active = problemLevel === opt.value;
+                  return (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      onClick={() => setProblemLevel(opt.value)}
+                      className="py-2.5 px-3 rounded-md border text-xs font-semibold transition-all text-center"
+                      style={{
+                        background: active ? opt.activeBg : "#ffffff",
+                        color: active ? "#ffffff" : "#566a7f",
+                        borderColor: active ? opt.activeBg : "#d9dee3",
+                        boxShadow: active ? "0 2px 6px rgba(67,89,113,0.18)" : "none",
+                      }}
+                    >
+                      {opt.label}
+                    </button>
+                  );
+                })}
               </div>
             </div>
           </div>
         </div>
 
         {/* Section 3 */}
-        <div className="p-5 rounded border" style={{ background: "var(--card)", borderColor: "var(--card-border)" }}>
+        <div className="sneat-card p-6">
           {sectionHeader(3, "Pelaksanaan & BAP")}
-          <div className="space-y-4">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <CreatableCombobox label="Metode Konseling" options={options.methods} value={counselingMethod} onChange={setCounselingMethod} onAddNew={(v) => onAddNewOption("methods", v)} />
+          <div className="space-y-5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+              <CreatableCombobox
+                label="Metode Konseling"
+                options={options.methods}
+                value={counselingMethod}
+                onChange={setCounselingMethod}
+                onAddNew={(v) => onAddNewOption("methods", v)}
+              />
               <div>
-                <label className="block text-[11px] font-semibold uppercase tracking-wider mb-1.5" style={{ color: "var(--muted-light)" }}>Counselor In Charge</label>
-                <div className="px-3 py-2.5 rounded border text-sm" style={{ borderColor: "var(--card-border)", background: "var(--surface)", color: "var(--muted)" }}>{currentUser.fullName}</div>
+                <label className="block text-xs font-medium uppercase tracking-wide mb-1.5" style={{ color: "#a1acb8" }}>
+                  Counselor In Charge
+                </label>
+                <div className="px-3.5 py-2.5 rounded-md bg-[#f5f5f9] text-sm font-medium" style={{ color: "#566a7f" }}>
+                  {currentUser.fullName}
+                </div>
               </div>
             </div>
             <div>
-              <label className="block text-[11px] font-semibold uppercase tracking-wider mb-1.5" style={{ color: "var(--muted)" }}>BAP / Kronologi Kasus *</label>
-              <textarea rows={5} value={bapContent} onChange={(e) => setBapContent(e.target.value)} placeholder="Kronologi kejadian, saksi, dan temuan pemeriksaan..." required className={inputClass + " leading-relaxed"} style={{ borderColor: "var(--card-border)", background: "var(--card)", color: "var(--foreground)" }} />
+              <label className="block text-xs font-medium uppercase tracking-wide mb-1.5" style={{ color: "#566a7f" }}>
+                BAP / Kronologi Kasus <span style={{ color: "#ff3e1d" }}>*</span>
+              </label>
+              <textarea
+                rows={5}
+                value={bapContent}
+                onChange={(e) => setBapContent(e.target.value)}
+                placeholder="Kronologi kejadian, saksi, dan temuan pemeriksaan..."
+                required
+                className="sneat-input px-3.5 py-2.5 text-sm leading-relaxed"
+              />
             </div>
           </div>
         </div>
 
         {/* Section 4 */}
-        <div className="p-5 rounded border" style={{ background: "var(--card)", borderColor: "var(--card-border)" }}>
+        <div className="sneat-card p-6">
           {sectionHeader(4, "Arahan Konselor & Tindakan")}
-          <div className="space-y-4">
+          <div className="space-y-5">
             <div>
-              <label className="block text-[11px] font-semibold uppercase tracking-wider mb-1.5" style={{ color: "var(--muted)" }}>Arahan / Solusi Konselor *</label>
-              <textarea rows={4} value={counselorAdvice} onChange={(e) => setCounselorAdvice(e.target.value)} placeholder="Rekomendasi tindak lanjut, saran, atau pasal tata tertib..." required className={inputClass + " leading-relaxed"} style={{ borderColor: "var(--card-border)", background: "var(--card)", color: "var(--foreground)" }} />
+              <label className="block text-xs font-medium uppercase tracking-wide mb-1.5" style={{ color: "#566a7f" }}>
+                Arahan / Solusi Konselor <span style={{ color: "#ff3e1d" }}>*</span>
+              </label>
+              <textarea
+                rows={4}
+                value={counselorAdvice}
+                onChange={(e) => setCounselorAdvice(e.target.value)}
+                placeholder="Rekomendasi tindak lanjut, saran, atau pasal tata tertib..."
+                required
+                className="sneat-input px-3.5 py-2.5 text-sm leading-relaxed"
+              />
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
               <div>
-                <label className="block text-[11px] font-semibold uppercase tracking-wider mb-1.5" style={{ color: "var(--muted)" }}>Status Kasus</label>
-                <select value={status} onChange={(e) => setStatus(e.target.value as CaseStatus)} className={inputClass} style={{ borderColor: "var(--card-border)", background: "var(--card)", color: "var(--foreground)" }}>
+                <label className="block text-xs font-medium uppercase tracking-wide mb-1.5" style={{ color: "#566a7f" }}>
+                  Status Kasus
+                </label>
+                <select
+                  value={status}
+                  onChange={(e) => setStatus(e.target.value as CaseStatus)}
+                  className="sneat-input px-3.5 py-2.5 text-sm"
+                >
                   <option value="MONITORING">MONITORING</option>
                   <option value="REFERRAL">REFERRAL</option>
                   <option value="CLEAR">CLEAR</option>
                 </select>
               </div>
-              <CreatableCombobox label="Tindakan" options={options.actions} value={action} onChange={setAction} onAddNew={(v) => onAddNewOption("actions", v)} />
+              <CreatableCombobox
+                label="Tindakan"
+                options={options.actions}
+                value={action}
+                onChange={setAction}
+                onAddNew={(v) => onAddNewOption("actions", v)}
+              />
             </div>
           </div>
         </div>
 
-        {/* Section 5: Bukti Konseling (Upload Foto) */}
-        <div className="p-5 rounded border" style={{ background: "var(--card)", borderColor: "var(--card-border)" }}>
-          {sectionHeader(5, "Bukti Konseling (Foto Dokumentasi)")}
-          <div className="space-y-3">
+        {/* Section 5: Upload Bukti Foto */}
+        <div className="sneat-card p-6">
+          {sectionHeader(5, "Bukti Konseling (Foto Dokumentasi — Cloudflare R2)")}
+          <div className="space-y-4">
             <input
               ref={fileInputRef}
               type="file"
@@ -414,46 +501,44 @@ export function CounselingForm({
                 setIsDragging(false);
                 handleFilesSelected(e.dataTransfer.files);
               }}
-              className="p-6 rounded-lg border-2 border-dashed text-center cursor-pointer transition-colors"
+              className="p-7 rounded-lg border-2 border-dashed text-center cursor-pointer transition-colors"
               style={{
-                borderColor: isDragging ? "var(--primary)" : "var(--card-border)",
-                background: isDragging ? "#f0f4f8" : "var(--surface)",
+                borderColor: isDragging ? "#696cff" : "#d9dee3",
+                background: isDragging ? "#e7e7ff" : "#f5f5f9",
               }}
             >
-              <Upload className="w-6 h-6 mx-auto mb-2" style={{ color: "var(--primary)" }} />
-              <p className="text-xs font-semibold" style={{ color: "var(--foreground)" }}>
-                {isUploadingPhoto ? "Mengunggah foto ke Cloudflare R2..." : "Klik atau seret foto ke sini untuk mengunggah"}
+              <div className="w-11 h-11 rounded-lg bg-label-primary mx-auto mb-3 flex items-center justify-center">
+                <Upload className="w-5 h-5" />
+              </div>
+              <p className="text-sm font-semibold" style={{ color: "#384551" }}>
+                {isUploadingPhoto
+                  ? "Mengunggah foto ke Cloudflare R2..."
+                  : "Klik atau seret foto ke sini untuk mengunggah"}
               </p>
-              <p className="text-[11px] mt-1" style={{ color: "var(--muted)" }}>
+              <p className="text-xs mt-1" style={{ color: "#a1acb8" }}>
                 Format JPG, PNG, WEBP &middot; Maksimal {MAX_PHOTOS} foto ({evidencePhotos.length}/{MAX_PHOTOS} terunggah)
               </p>
             </div>
 
             {evidencePhotos.length > 0 && (
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 pt-2">
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3.5 pt-1">
                 {evidencePhotos.map((photo) => (
                   <div
                     key={photo.id}
-                    className="relative group rounded-lg border overflow-hidden"
-                    style={{ borderColor: "var(--card-border)", background: "var(--surface)" }}
+                    className="relative rounded-lg border border-[#eceef1] overflow-hidden bg-[#f5f5f9]"
                   >
-                    <div className="aspect-[4/3] w-full overflow-hidden bg-gray-100">
-                      <img
-                        src={photo.dataUrl}
-                        alt={photo.name}
-                        className="w-full h-full object-cover"
-                      />
+                    <div className="aspect-[4/3] w-full overflow-hidden">
+                      <img src={photo.dataUrl} alt={photo.name} className="w-full h-full object-cover" />
                     </div>
-                    <div className="px-2.5 py-1.5 flex items-center justify-between gap-1 bg-white border-t" style={{ borderColor: "var(--card-border)" }}>
-                      <span className="text-[10px] truncate flex items-center" style={{ color: "var(--muted)" }}>
-                        <ImageIcon className="w-3 h-3 mr-1 shrink-0" />
+                    <div className="px-3 py-2 flex items-center justify-between gap-1 bg-white border-t border-[#eceef1]">
+                      <span className="text-xs truncate flex items-center" style={{ color: "#697a8d" }}>
+                        <ImageIcon className="w-3.5 h-3.5 mr-1.5 shrink-0" />
                         {photo.name}
                       </span>
                       <button
                         type="button"
                         onClick={() => handleRemovePhoto(photo.id)}
-                        className="p-0.5 rounded hover:bg-red-50 transition-colors shrink-0"
-                        style={{ color: "#dc2626" }}
+                        className="p-1 rounded text-[#ff3e1d] hover:bg-[#ffe0db] transition-colors shrink-0"
                         title="Hapus foto"
                       >
                         <X className="w-3.5 h-3.5" />
@@ -468,11 +553,26 @@ export function CounselingForm({
 
         {/* Actions */}
         <div className="flex items-center justify-end space-x-3 pt-1">
-          <button type="button" onClick={onCancel} className="px-4 py-2.5 text-xs font-semibold rounded border transition-colors" style={{ borderColor: "var(--card-border)", color: "var(--muted)" }}>
+          <button
+            type="button"
+            onClick={onCancel}
+            className="px-5 py-2.5 text-sm font-medium rounded-md border border-[#d9dee3] bg-white text-[#566a7f] hover:bg-[#f5f5f9] transition-colors"
+          >
             Batal
           </button>
-          <button type="submit" disabled={isSubmitting || isUploadingPhoto} className="flex items-center px-5 py-2.5 text-xs font-semibold rounded text-white transition-opacity hover:opacity-90 disabled:opacity-60" style={{ background: "#1e3a5f" }}>
-            <Send className="w-3.5 h-3.5 mr-1.5" /> {isUploadingPhoto ? "Mengunggah Foto..." : isSubmitting ? "Menyimpan..." : isEditing ? "Simpan Perubahan" : "Simpan & Kirim Notifikasi"}
+          <button
+            type="submit"
+            disabled={isSubmitting || isUploadingPhoto}
+            className="sneat-btn-primary flex items-center px-5 py-2.5 text-sm font-medium rounded-md disabled:opacity-60"
+          >
+            <Send className="w-4 h-4 mr-1.5" />{" "}
+            {isUploadingPhoto
+              ? "Mengunggah Foto..."
+              : isSubmitting
+                ? "Menyimpan..."
+                : isEditing
+                  ? "Simpan Perubahan"
+                  : "Simpan & Kirim Notifikasi"}
           </button>
         </div>
       </form>

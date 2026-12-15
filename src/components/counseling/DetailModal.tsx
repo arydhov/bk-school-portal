@@ -15,39 +15,48 @@ export function DetailModal({ report, onClose }: DetailModalProps) {
 
   if (!report) return null;
 
-  const levelStyle: Record<string, { bg: string; color: string }> = {
-    RINGAN: { bg: "#dff0e5", color: "#2d5a3f" },
-    SEDANG: { bg: "#fef3cd", color: "#8a6d1b" },
-    BERAT: { bg: "#fce8e8", color: "#943030" },
+  const levelBadgeClass: Record<string, string> = {
+    RINGAN: "bg-label-success",
+    SEDANG: "bg-label-warning",
+    BERAT: "bg-label-danger",
   };
 
-  const ls = levelStyle[report.problemLevel] || levelStyle.RINGAN;
-
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6" style={{ background: "rgba(0,0,0,0.3)" }}>
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6"
+      style={{ background: "rgba(67, 89, 113, 0.45)" }}
+    >
       <div
-        className="relative w-full max-w-2xl rounded-lg shadow-xl overflow-hidden flex flex-col max-h-[90vh] border"
-        style={{ background: "var(--card)", borderColor: "var(--card-border)" }}
+        className="relative w-full max-w-2xl rounded-xl bg-white overflow-hidden flex flex-col max-h-[90vh]"
+        style={{ boxShadow: "0 8px 32px rgba(67, 89, 113, 0.25)" }}
       >
         {/* Header */}
-        <div className="px-6 py-4 border-b flex items-center justify-between" style={{ borderColor: "var(--card-border)", background: "var(--surface)" }}>
+        <div className="px-6 py-4 border-b border-[#eceef1] flex items-center justify-between">
           <div>
             <div className="flex items-center space-x-2 mb-1">
-              <span className="text-[11px] font-mono px-2 py-0.5 rounded font-semibold" style={{ background: "#e8edf4", color: "#1e3a5f" }}>
+              <span className="text-xs font-mono px-2 py-0.5 rounded font-semibold bg-label-primary">
                 {report.reportNumber}
               </span>
-              <span className="text-[11px] px-2 py-0.5 rounded font-bold" style={{ background: ls.bg, color: ls.color }}>
+              <span
+                className={`text-xs px-2 py-0.5 rounded font-semibold ${
+                  levelBadgeClass[report.problemLevel] || "bg-label-success"
+                }`}
+              >
                 {report.problemLevel}
               </span>
             </div>
-            <h2 className="text-base font-bold" style={{ color: "var(--foreground)" }}>
+            <h2 className="text-lg font-semibold" style={{ color: "#384551" }}>
               {report.studentName}
-              <span className="font-normal text-sm ml-2" style={{ color: "var(--muted)" }}>
+              <span className="font-normal text-sm ml-2" style={{ color: "#a1acb8" }}>
                 {report.className}
               </span>
             </h2>
           </div>
-          <button type="button" onClick={onClose} className="p-1.5 rounded-md transition-colors" style={{ color: "var(--muted)" }} onMouseEnter={(e) => (e.currentTarget.style.background = "var(--card-border)")} onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}>
+          <button
+            type="button"
+            onClick={onClose}
+            className="p-2 rounded-md text-[#697a8d] hover:bg-[#f5f5f9] transition-colors"
+          >
             <X className="w-5 h-5" />
           </button>
         </div>
@@ -55,74 +64,85 @@ export function DetailModal({ report, onClose }: DetailModalProps) {
         {/* Body */}
         <div className="p-6 overflow-y-auto space-y-5 text-sm">
           {/* Metadata */}
-          <div className="grid grid-cols-3 gap-3 p-3 rounded-md border" style={{ borderColor: "var(--card-border)", background: "var(--surface)" }}>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 p-4 rounded-lg bg-[#f5f5f9]">
             <div>
-              <p className="text-[10px] uppercase tracking-wider font-semibold mb-0.5 flex items-center" style={{ color: "var(--muted-light)" }}>
-                <Calendar className="w-3 h-3 mr-1" /> Tanggal
+              <p className="text-[11px] uppercase tracking-wider font-semibold mb-0.5 flex items-center" style={{ color: "#a1acb8" }}>
+                <Calendar className="w-3.5 h-3.5 mr-1" /> Tanggal
               </p>
-              <p className="text-xs font-semibold" style={{ color: "var(--foreground)" }}>{formatDate(report.counselingDate)}</p>
+              <p className="text-xs font-semibold" style={{ color: "#384551" }}>
+                {formatDate(report.counselingDate)}
+              </p>
             </div>
             <div>
-              <p className="text-[10px] uppercase tracking-wider font-semibold mb-0.5 flex items-center" style={{ color: "var(--muted-light)" }}>
-                <User className="w-3 h-3 mr-1" /> Wali Kelas
+              <p className="text-[11px] uppercase tracking-wider font-semibold mb-0.5 flex items-center" style={{ color: "#a1acb8" }}>
+                <User className="w-3.5 h-3.5 mr-1" /> Wali Kelas
               </p>
-              <p className="text-xs font-semibold truncate" style={{ color: "var(--foreground)" }}>{report.homeroomTeacher}</p>
+              <p className="text-xs font-semibold truncate" style={{ color: "#384551" }}>
+                {report.homeroomTeacher}
+              </p>
             </div>
             <div>
-              <p className="text-[10px] uppercase tracking-wider font-semibold mb-0.5 flex items-center" style={{ color: "var(--muted-light)" }}>
-                <BookOpen className="w-3 h-3 mr-1" /> Konselor
+              <p className="text-[11px] uppercase tracking-wider font-semibold mb-0.5 flex items-center" style={{ color: "#a1acb8" }}>
+                <BookOpen className="w-3.5 h-3.5 mr-1" /> Konselor
               </p>
-              <p className="text-xs font-semibold truncate" style={{ color: "var(--foreground)" }}>{report.counselorName}</p>
+              <p className="text-xs font-semibold truncate" style={{ color: "#384551" }}>
+                {report.counselorName}
+              </p>
             </div>
           </div>
 
           {/* Klasifikasi */}
           <div>
-            <h4 className="text-[10px] font-bold uppercase tracking-widest mb-2" style={{ color: "var(--muted-light)" }}>Klasifikasi Masalah</h4>
-            <div className="grid grid-cols-2 gap-2 text-xs">
-              <div className="p-2.5 rounded border" style={{ borderColor: "var(--card-border)" }}>
-                <span style={{ color: "var(--muted)" }}>Aspek: </span>
-                <span className="font-semibold" style={{ color: "var(--foreground)" }}>{report.aspect}</span>
+            <h4 className="text-[11px] font-semibold uppercase tracking-wider mb-2" style={{ color: "#a1acb8" }}>
+              Klasifikasi Masalah
+            </h4>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+              <div className="p-3 rounded-md border border-[#eceef1]">
+                <span style={{ color: "#697a8d" }}>Aspek: </span>
+                <span className="font-semibold" style={{ color: "#384551" }}>
+                  {report.aspect}
+                </span>
               </div>
-              <div className="p-2.5 rounded border" style={{ borderColor: "var(--card-border)" }}>
-                <span style={{ color: "var(--muted)" }}>Indikator: </span>
-                <span className="font-semibold" style={{ color: "var(--foreground)" }}>{report.indicator}</span>
+              <div className="p-3 rounded-md border border-[#eceef1]">
+                <span style={{ color: "#697a8d" }}>Indikator: </span>
+                <span className="font-semibold" style={{ color: "#384551" }}>
+                  {report.indicator}
+                </span>
               </div>
-              <div className="p-2.5 rounded border col-span-2" style={{ borderColor: "var(--card-border)" }}>
-                <span style={{ color: "var(--muted)" }}>Item Perilaku: </span>
-                <span className="font-semibold" style={{ color: "var(--foreground)" }}>{report.behaviorItem}</span>
+              <div className="p-3 rounded-md border border-[#eceef1] sm:col-span-2">
+                <span style={{ color: "#697a8d" }}>Item Perilaku: </span>
+                <span className="font-semibold" style={{ color: "#384551" }}>
+                  {report.behaviorItem}
+                </span>
               </div>
             </div>
           </div>
 
           {/* BAP */}
           <div>
-            <h4 className="text-[10px] font-bold uppercase tracking-widest mb-1.5 flex items-center" style={{ color: "var(--muted-light)" }}>
-              <FileText className="w-3 h-3 mr-1" style={{ color: "#1e3a5f" }} /> BAP / Kronologi Pemeriksaan
+            <h4 className="text-[11px] font-semibold uppercase tracking-wider mb-2 flex items-center" style={{ color: "#a1acb8" }}>
+              <FileText className="w-3.5 h-3.5 mr-1" style={{ color: "#696cff" }} /> BAP / Kronologi Pemeriksaan
             </h4>
-            <div className="p-4 rounded border text-xs leading-relaxed whitespace-pre-line" style={{ borderColor: "var(--card-border)", background: "var(--surface)", color: "var(--foreground)" }}>
+            <div className="p-4 rounded-lg bg-[#f5f5f9] text-xs leading-relaxed whitespace-pre-line" style={{ color: "#384551" }}>
               {report.bapContent}
             </div>
           </div>
 
           {/* Advice */}
           <div>
-            <h4 className="text-[10px] font-bold uppercase tracking-widest mb-1.5 flex items-center" style={{ color: "var(--muted-light)" }}>
-              <AlertTriangle className="w-3 h-3 mr-1" style={{ color: "#b8860b" }} /> Arahan Konselor
+            <h4 className="text-[11px] font-semibold uppercase tracking-wider mb-2 flex items-center" style={{ color: "#a1acb8" }}>
+              <AlertTriangle className="w-3.5 h-3.5 mr-1" style={{ color: "#ffab00" }} /> Arahan Konselor
             </h4>
-            <div className="p-4 rounded border text-xs leading-relaxed whitespace-pre-line mb-3" style={{ borderColor: "#e8dbb8", background: "#fdf8ed", color: "var(--foreground)" }}>
+            <div className="p-4 rounded-lg bg-[#fff2d6]/60 text-xs leading-relaxed whitespace-pre-line mb-3" style={{ color: "#384551" }}>
               {report.counselorAdvice}
             </div>
             <div className="flex flex-wrap gap-2">
-              <div className="flex items-center px-2.5 py-1 rounded text-[11px] border" style={{ borderColor: "var(--card-border)", background: "var(--surface)" }}>
-                <span style={{ color: "var(--muted)" }}>Status:&nbsp;</span>
-                <span className="font-bold flex items-center" style={{ color: "#1e3a5f" }}>
-                  <CheckCircle2 className="w-3 h-3 mr-0.5" />{report.status}
-                </span>
+              <div className="flex items-center px-3 py-1.5 rounded-md text-xs bg-label-primary font-semibold">
+                <CheckCircle2 className="w-3.5 h-3.5 mr-1" />
+                Status: {report.status}
               </div>
-              <div className="flex items-center px-2.5 py-1 rounded text-[11px] border" style={{ borderColor: "var(--card-border)", background: "var(--surface)" }}>
-                <span style={{ color: "var(--muted)" }}>Tindakan:&nbsp;</span>
-                <span className="font-bold" style={{ color: "#6b4c1e" }}>{report.action}</span>
+              <div className="flex items-center px-3 py-1.5 rounded-md text-xs bg-label-warning font-semibold">
+                Tindakan: {report.action}
               </div>
             </div>
           </div>
@@ -130,25 +150,24 @@ export function DetailModal({ report, onClose }: DetailModalProps) {
           {/* Bukti Konseling (Foto) */}
           {report.evidencePhotos && report.evidencePhotos.length > 0 && (
             <div>
-              <h4 className="text-[10px] font-bold uppercase tracking-widest mb-2 flex items-center" style={{ color: "var(--muted-light)" }}>
-                <ImageIcon className="w-3 h-3 mr-1" style={{ color: "#1e3a5f" }} /> Bukti Konseling ({report.evidencePhotos.length} Foto)
+              <h4 className="text-[11px] font-semibold uppercase tracking-wider mb-2 flex items-center" style={{ color: "#a1acb8" }}>
+                <ImageIcon className="w-3.5 h-3.5 mr-1" style={{ color: "#696cff" }} /> Bukti Konseling ({report.evidencePhotos.length} Foto)
               </h4>
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
                 {report.evidencePhotos.map((photo) => (
                   <button
                     key={photo.id}
                     type="button"
                     onClick={() => setPreviewPhotoUrl(photo.dataUrl)}
-                    className="group relative rounded border overflow-hidden text-left transition-opacity hover:opacity-95"
-                    style={{ borderColor: "var(--card-border)" }}
+                    className="group relative rounded-lg border border-[#eceef1] overflow-hidden text-left"
                   >
-                    <div className="aspect-[4/3] w-full overflow-hidden bg-gray-100">
+                    <div className="aspect-[4/3] w-full overflow-hidden bg-[#f5f5f9]">
                       <img src={photo.dataUrl} alt={photo.name} className="w-full h-full object-cover" />
                     </div>
                     <div className="absolute inset-0 bg-black/0 group-hover:bg-black/25 transition-colors flex items-center justify-center">
                       <ZoomIn className="w-5 h-5 text-white opacity-0 group-hover:opacity-100 transition-opacity" />
                     </div>
-                    <div className="px-2 py-1 text-[10px] truncate bg-white border-t" style={{ borderColor: "var(--card-border)", color: "var(--muted)" }}>
+                    <div className="px-2.5 py-1.5 text-[11px] truncate bg-white border-t border-[#eceef1]" style={{ color: "#697a8d" }}>
                       {photo.name}
                     </div>
                   </button>
@@ -159,8 +178,12 @@ export function DetailModal({ report, onClose }: DetailModalProps) {
         </div>
 
         {/* Footer */}
-        <div className="px-6 py-3 border-t flex justify-end" style={{ borderColor: "var(--card-border)", background: "var(--surface)" }}>
-          <button type="button" onClick={onClose} className="px-4 py-2 text-xs font-semibold rounded text-white transition-opacity hover:opacity-90" style={{ background: "#1e3a5f" }}>
+        <div className="px-6 py-3.5 border-t border-[#eceef1] flex justify-end bg-[#f9fafb]">
+          <button
+            type="button"
+            onClick={onClose}
+            className="sneat-btn-primary px-5 py-2 text-xs font-medium rounded-md"
+          >
             Tutup
           </button>
         </div>
@@ -183,7 +206,7 @@ export function DetailModal({ report, onClose }: DetailModalProps) {
           <img
             src={previewPhotoUrl}
             alt="Preview bukti konseling"
-            className="max-w-full max-h-[85vh] rounded shadow-2xl object-contain"
+            className="max-w-full max-h-[85vh] rounded-lg shadow-2xl object-contain"
             onClick={(e) => e.stopPropagation()}
           />
         </div>

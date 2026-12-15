@@ -1,7 +1,18 @@
 "use client";
 
 import React, { useState } from "react";
-import { Mail, Lock, Eye, EyeOff, LogIn, GraduationCap, ShieldCheck } from "lucide-react";
+import {
+  Mail,
+  Lock,
+  Eye,
+  EyeOff,
+  LogIn,
+  GraduationCap,
+  CheckCircle2,
+  ShieldCheck,
+  Users,
+  ClipboardList,
+} from "lucide-react";
 
 interface LoginPageProps {
   onLoginSuccess: (data: Record<string, unknown>) => void;
@@ -47,95 +58,135 @@ export function LoginPage({ onLoginSuccess }: LoginPageProps) {
     }
   };
 
-  return (
-    <div className="min-h-screen flex">
-      {/* Left Panel: School Branding */}
-      <div className="hidden lg:flex lg:w-[55%] relative overflow-hidden" style={{ background: "linear-gradient(160deg, #142b47 0%, #1e3a5f 50%, #2a4f7f 100%)" }}>
-        <div className="absolute inset-0 opacity-[0.04]" style={{ backgroundImage: "url(\"data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='1'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E\")" }} />
+  const quickFill = (demoEmail: string, demoPass: string) => {
+    setEmail(demoEmail);
+    setPassword(demoPass);
+    setError(null);
+  };
 
-        <div className="relative z-10 flex flex-col justify-between p-12 w-full">
-          {/* Top Logo */}
-          <div className="flex items-center space-x-4">
-            <div className="w-14 h-14 rounded-lg bg-white/10 backdrop-blur flex items-center justify-center border border-white/10">
-              <GraduationCap className="w-8 h-8 text-white" />
+  return (
+    <div className="min-h-screen flex bg-[#f5f5f9]">
+      {/* Left Cover Showcase (Light Sneat Style) */}
+      <div className="hidden lg:flex lg:w-[58%] flex-col justify-between p-12 relative overflow-hidden">
+        {/* Top Brand */}
+        <div className="flex items-center space-x-3">
+          <div
+            className="w-10 h-10 rounded-lg flex items-center justify-center text-white shadow-sm"
+            style={{ background: "#696cff" }}
+          >
+            <GraduationCap className="w-5 h-5" />
+          </div>
+          <span className="text-xl font-bold tracking-tight" style={{ color: "#384551" }}>
+            bk-connect
+          </span>
+        </div>
+
+        {/* Center Visual Showcase Card */}
+        <div className="max-w-lg mx-auto w-full space-y-6">
+          <div>
+            <span className="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-semibold bg-label-primary mb-3">
+              School Counseling Portal
+            </span>
+            <h1 className="text-3xl font-bold leading-snug" style={{ color: "#384551" }}>
+              Platform Terpadu Bimbingan Konseling &amp; Profiling Siswa
+            </h1>
+            <p className="mt-3 text-sm leading-relaxed" style={{ color: "#697a8d" }}>
+              Pantau perkembangan siswa, rekam Berita Acara Pemeriksaan (BAP), dokumentasi bukti konseling, dan sebaran karir alumni secara terstruktur dan transparan.
+            </p>
+          </div>
+
+          {/* Mini Sneat Preview Cards */}
+          <div className="grid grid-cols-3 gap-3.5">
+            <div className="sneat-card p-4">
+              <div className="w-9 h-9 rounded-lg bg-label-primary flex items-center justify-center mb-2.5">
+                <ClipboardList className="w-4 h-4" />
+              </div>
+              <p className="text-xs font-semibold" style={{ color: "#384551" }}>
+                Report Konseling
+              </p>
+              <p className="text-[11px] mt-0.5" style={{ color: "#a1acb8" }}>
+                BAP &amp; Bukti Foto
+              </p>
             </div>
-            <div>
-              <h1 className="text-xl font-bold text-white tracking-tight">
-                BK-Connect
-              </h1>
-              <p className="text-xs text-white/50 font-medium tracking-wider uppercase">
-                School Management System
+            <div className="sneat-card p-4">
+              <div className="w-9 h-9 rounded-lg bg-label-info flex items-center justify-center mb-2.5">
+                <Users className="w-4 h-4" />
+              </div>
+              <p className="text-xs font-semibold" style={{ color: "#384551" }}>
+                Profiling Siswa
+              </p>
+              <p className="text-[11px] mt-0.5" style={{ color: "#a1acb8" }}>
+                Gaya Belajar &amp; Karir
+              </p>
+            </div>
+            <div className="sneat-card p-4">
+              <div className="w-9 h-9 rounded-lg bg-label-success flex items-center justify-center mb-2.5">
+                <CheckCircle2 className="w-4 h-4" />
+              </div>
+              <p className="text-xs font-semibold" style={{ color: "#384551" }}>
+                Database Alumni
+              </p>
+              <p className="text-[11px] mt-0.5" style={{ color: "#a1acb8" }}>
+                PTN, LN &amp; Karir
               </p>
             </div>
           </div>
+        </div>
 
-          {/* Center Content */}
-          <div className="max-w-lg">
-            <h2 className="text-3xl font-bold text-white leading-tight tracking-tight">
-              Sistem Informasi<br />
-              Bimbingan Konseling<br />
-              <span className="text-[#c8a84e]">Terintegrasi</span>
-            </h2>
-            <p className="mt-5 text-sm text-white/60 leading-relaxed max-w-md">
-              Platform digital terpusat untuk pencatatan jurnal konseling, pemantauan kedisiplinan siswa, dan pelaporan eksekutif secara transparan bagi seluruh pemangku kepentingan sekolah.
-            </p>
-
-            {/* Feature Points */}
-            <div className="mt-8 space-y-3">
-              {[
-                "Pencatatan Kasus & BAP Terdigitalisasi",
-                "Dashboard Eksekutif untuk Pimpinan Sekolah",
-                "Transparansi Akses Orang Tua / Wali Murid",
-              ].map((feature) => (
-                <div key={feature} className="flex items-center space-x-3">
-                  <div className="w-1.5 h-1.5 rounded-full bg-[#c8a84e] shrink-0" />
-                  <span className="text-xs text-white/70 font-medium">{feature}</span>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {/* Bottom Copyright */}
-          <div className="flex items-center justify-between">
-            <p className="text-xs text-white/30">
-              &copy; 2026 BK-Connect &middot; All Rights Reserved
-            </p>
-            <div className="flex items-center space-x-1.5 text-white/30">
-              <ShieldCheck className="w-3.5 h-3.5" />
-              <span className="text-[10px] font-medium">Secure &amp; Encrypted</span>
-            </div>
-          </div>
+        {/* Bottom Copyright */}
+        <div className="flex items-center justify-between text-xs" style={{ color: "#a1acb8" }}>
+          <span>&copy; 2026 BK-Connect &middot; School Counseling System</span>
+          <span className="flex items-center gap-1.5">
+            <ShieldCheck className="w-4 h-4 text-[#71dd37]" />
+            Protected &amp; Encrypted
+          </span>
         </div>
       </div>
 
-      {/* Right Panel: Login Form */}
-      <div className="flex-1 flex items-center justify-center p-6 sm:p-10 bg-[var(--background)]">
+      {/* Right Login Card */}
+      <div className="flex-1 flex items-center justify-center bg-white p-6 sm:p-12 shadow-[-4px_0_24px_rgba(67,89,113,0.06)]">
         <div className="w-full max-w-sm">
-          {/* Form Header */}
-          <div className="mb-8">
-            <h2 className="text-2xl font-bold text-[var(--foreground)] tracking-tight">
-              Masuk ke Sistem
+          {/* Mobile Brand */}
+          <div className="lg:hidden flex items-center space-x-2.5 mb-8">
+            <div
+              className="w-9 h-9 rounded-lg flex items-center justify-center text-white"
+              style={{ background: "#696cff" }}
+            >
+              <GraduationCap className="w-5 h-5" />
+            </div>
+            <span className="text-lg font-bold tracking-tight" style={{ color: "#384551" }}>
+              bk-connect
+            </span>
+          </div>
+
+          <div className="mb-7">
+            <h2 className="text-2xl font-semibold" style={{ color: "#384551" }}>
+              Selamat datang! 👋
             </h2>
-            <p className="text-sm text-[var(--muted)] mt-1.5">
-              Gunakan email dan password yang telah didaftarkan oleh administrator sekolah.
+            <p className="text-sm mt-1.5" style={{ color: "#697a8d" }}>
+              Silakan masuk menggunakan akun sekolah Anda untuk melanjutkan.
             </p>
           </div>
 
-          {/* Login Form */}
-          <form onSubmit={handleSubmit} className="space-y-5">
+          <form onSubmit={handleSubmit} className="space-y-4">
             {error && (
-              <div className="p-3.5 rounded-lg bg-red-50 border border-red-200 text-red-700 text-xs font-medium">
+              <div className="p-3 rounded-md bg-label-danger text-xs font-medium">
                 {error}
               </div>
             )}
 
-            {/* Email Field */}
             <div>
-              <label className="block text-xs font-semibold text-[var(--foreground)] mb-2 uppercase tracking-wider">
-                Alamat Email
+              <label
+                className="block text-xs font-medium uppercase tracking-wide mb-1.5"
+                style={{ color: "#566a7f" }}
+              >
+                Email
               </label>
               <div className="relative">
-                <Mail className="w-4 h-4 text-[var(--muted-light)] absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <Mail
+                  className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2"
+                  style={{ color: "#a1acb8" }}
+                />
                 <input
                   type="email"
                   value={email}
@@ -143,30 +194,38 @@ export function LoginPage({ onLoginSuccess }: LoginPageProps) {
                   placeholder="nama@sekolah.sch.id"
                   required
                   autoFocus
-                  className="w-full pl-10 pr-4 py-3 rounded-lg border border-[var(--card-border)] bg-[var(--card)] text-sm text-[var(--foreground)] outline-none focus:border-[var(--primary)] focus:ring-1 focus:ring-[var(--primary)] transition-colors placeholder:text-[var(--muted-light)]"
+                  className="sneat-input pl-10 pr-4 py-2.5 text-sm"
                 />
               </div>
             </div>
 
-            {/* Password Field */}
             <div>
-              <label className="block text-xs font-semibold text-[var(--foreground)] mb-2 uppercase tracking-wider">
-                Password
-              </label>
+              <div className="flex items-center justify-between mb-1.5">
+                <label
+                  className="block text-xs font-medium uppercase tracking-wide"
+                  style={{ color: "#566a7f" }}
+                >
+                  Password
+                </label>
+              </div>
               <div className="relative">
-                <Lock className="w-4 h-4 text-[var(--muted-light)] absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <Lock
+                  className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2"
+                  style={{ color: "#a1acb8" }}
+                />
                 <input
                   type={showPassword ? "text" : "password"}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  placeholder="Masukkan password"
+                  placeholder="············"
                   required
-                  className="w-full pl-10 pr-11 py-3 rounded-lg border border-[var(--card-border)] bg-[var(--card)] text-sm text-[var(--foreground)] outline-none focus:border-[var(--primary)] focus:ring-1 focus:ring-[var(--primary)] transition-colors placeholder:text-[var(--muted-light)]"
+                  className="sneat-input pl-10 pr-11 py-2.5 text-sm"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[var(--muted-light)] hover:text-[var(--foreground)] transition-colors"
+                  className="absolute right-3.5 top-1/2 -translate-y-1/2 transition-colors"
+                  style={{ color: "#a1acb8" }}
                   tabIndex={-1}
                 >
                   {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -174,25 +233,28 @@ export function LoginPage({ onLoginSuccess }: LoginPageProps) {
               </div>
             </div>
 
-            {/* Forgot Password Link */}
-            <div className="flex justify-end">
-              <button type="button" className="text-xs text-[var(--primary)] hover:underline font-medium">
-                Lupa Password?
-              </button>
-            </div>
-
-            {/* Submit Button */}
             <button
               type="submit"
               disabled={isLoading}
-              className="w-full flex items-center justify-center py-3 rounded-lg text-sm font-semibold text-white transition-all disabled:opacity-60"
-              style={{ background: isLoading ? "#64707d" : "#1e3a5f" }}
+              className="w-full sneat-btn-primary flex items-center justify-center py-2.5 rounded-md text-sm font-medium mt-2 disabled:opacity-60"
             >
               {isLoading ? (
                 <span className="flex items-center space-x-2">
                   <svg className="animate-spin w-4 h-4" viewBox="0 0 24 24" fill="none">
-                    <circle cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="3" strokeLinecap="round" className="opacity-25" />
-                    <path d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z" fill="currentColor" className="opacity-75" />
+                    <circle
+                      cx="12"
+                      cy="12"
+                      r="10"
+                      stroke="currentColor"
+                      strokeWidth="3"
+                      strokeLinecap="round"
+                      className="opacity-25"
+                    />
+                    <path
+                      d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"
+                      fill="currentColor"
+                      className="opacity-75"
+                    />
                   </svg>
                   <span>Memverifikasi...</span>
                 </span>
@@ -205,31 +267,36 @@ export function LoginPage({ onLoginSuccess }: LoginPageProps) {
             </button>
           </form>
 
-          {/* Demo Credentials Info */}
-          <div className="mt-8 p-4 rounded-lg border border-dashed border-[var(--card-border)] bg-[var(--surface)]">
-            <p className="text-[10px] font-bold text-[var(--muted)] uppercase tracking-widest mb-2.5">
-              Demo Credentials
+          {/* Quick Demo Credentials */}
+          <div className="mt-7 p-4 rounded-lg bg-[#f5f5f9]">
+            <p
+              className="text-[11px] font-semibold uppercase tracking-wider mb-2.5"
+              style={{ color: "#697a8d" }}
+            >
+              Akun Demo (Klik untuk isi otomatis)
             </p>
-            <div className="space-y-1.5 text-[11px] text-[var(--muted)] font-mono">
-              <div className="flex justify-between">
-                <span>javier.bk@sekolah.sch.id</span>
-                <span className="text-[var(--muted-light)]">bk123</span>
-              </div>
-              <div className="flex justify-between">
-                <span>bod@sekolah.sch.id</span>
-                <span className="text-[var(--muted-light)]">bod123</span>
-              </div>
-              <div className="flex justify-between">
-                <span>ortu.zufan@gmail.com</span>
-                <span className="text-[var(--muted-light)]">ortu123</span>
-              </div>
+            <div className="space-y-1.5 text-xs">
+              {[
+                { label: "Guru BK", email: "javier.bk@sekolah.sch.id", pass: "bk123", badge: "bg-label-primary" },
+                { label: "Pimpinan BOD", email: "bod@sekolah.sch.id", pass: "bod123", badge: "bg-label-warning" },
+                { label: "Wali Murid", email: "ortu.zufan@gmail.com", pass: "ortu123", badge: "bg-label-success" },
+              ].map((acc) => (
+                <button
+                  key={acc.email}
+                  type="button"
+                  onClick={() => quickFill(acc.email, acc.pass)}
+                  className="w-full flex items-center justify-between px-2.5 py-1.5 rounded bg-white hover:bg-[#e7e7ff]/40 transition-colors text-left"
+                >
+                  <span className="truncate font-medium" style={{ color: "#384551" }}>
+                    {acc.email}
+                  </span>
+                  <span className={`text-[10px] font-semibold px-1.5 py-0.5 rounded shrink-0 ml-2 ${acc.badge}`}>
+                    {acc.label}
+                  </span>
+                </button>
+              ))}
             </div>
           </div>
-
-          {/* Bottom Footer */}
-          <p className="mt-6 text-center text-[10px] text-[var(--muted-light)]">
-            Dengan masuk, Anda menyetujui kebijakan privasi data siswa yang berlaku di sekolah.
-          </p>
         </div>
       </div>
     </div>

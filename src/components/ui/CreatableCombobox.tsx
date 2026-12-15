@@ -67,8 +67,11 @@ export function CreatableCombobox({
   return (
     <div className="relative w-full" ref={containerRef}>
       {label && (
-        <label className="block text-[11px] font-semibold uppercase tracking-wider mb-1.5" style={{ color: "var(--muted)" }}>
-          {label} {required && <span style={{ color: "#dc2626" }}>*</span>}
+        <label
+          className="block text-xs font-medium uppercase tracking-wide mb-1.5"
+          style={{ color: "#566a7f" }}
+        >
+          {label} {required && <span style={{ color: "#ff3e1d" }}>*</span>}
         </label>
       )}
 
@@ -76,35 +79,34 @@ export function CreatableCombobox({
       <button
         type="button"
         onClick={() => setIsOpen(!isOpen)}
-        className="w-full flex items-center justify-between px-3 py-2.5 rounded border text-sm transition-all text-left"
+        className="w-full flex items-center justify-between px-3.5 py-2.5 rounded-md border text-sm transition-all text-left bg-white"
         style={{
-          background: "#ffffff",
-          borderColor: isOpen ? "var(--primary)" : "var(--card-border)",
-          color: value ? "var(--foreground)" : "var(--muted-light)",
-          boxShadow: isOpen ? "0 0 0 1px var(--primary)" : "none",
+          borderColor: isOpen ? "#696cff" : "#d9dee3",
+          color: value ? "#384551" : "#a1acb8",
+          boxShadow: isOpen ? "0 0 0 0.2rem rgba(105, 108, 255, 0.15)" : "none",
         }}
       >
         <span className="truncate">{value || placeholder}</span>
-        <ChevronsUpDown className="w-4 h-4 ml-2 shrink-0" style={{ color: "var(--muted-light)" }} />
+        <ChevronsUpDown className="w-4 h-4 ml-2 shrink-0" style={{ color: "#a1acb8" }} />
       </button>
 
       {/* Dropdown Popover */}
       {isOpen && (
         <div
-          className="absolute z-50 w-full mt-1.5 rounded-lg shadow-lg border overflow-hidden"
-          style={{ background: "#ffffff", borderColor: "var(--card-border)" }}
+          className="absolute z-50 w-full mt-1.5 rounded-lg bg-white overflow-hidden"
+          style={{ boxShadow: "0 4px 20px rgba(67, 89, 113, 0.2)", border: "1px solid #eceef1" }}
         >
           {/* Search Box */}
-          <div className="flex items-center px-3 py-2 border-b" style={{ borderColor: "var(--card-border)", background: "var(--surface)" }}>
-            <Search className="w-4 h-4 mr-2 shrink-0" style={{ color: "var(--muted-light)" }} />
+          <div className="flex items-center px-3 py-2.5 border-b border-[#eceef1] bg-[#f5f5f9]">
+            <Search className="w-4 h-4 mr-2 shrink-0" style={{ color: "#a1acb8" }} />
             <input
               type="text"
-              className="w-full text-sm bg-transparent outline-none"
+              className="w-full text-sm bg-transparent outline-none placeholder:text-[#a1acb8]"
               placeholder="Ketik untuk mencari atau menambah..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               autoFocus
-              style={{ color: "var(--foreground)" }}
+              style={{ color: "#384551" }}
             />
           </div>
 
@@ -116,38 +118,33 @@ export function CreatableCombobox({
                   key={opt}
                   type="button"
                   onClick={() => handleSelect(opt)}
-                  className="w-full flex items-center justify-between px-3.5 py-2 text-sm text-left transition-colors"
+                  className="w-full flex items-center justify-between px-3.5 py-2 text-sm text-left transition-colors hover:bg-[#f5f5f9]"
                   style={{
-                    color: value === opt ? "var(--primary)" : "var(--foreground)",
+                    color: value === opt ? "#696cff" : "#566a7f",
                     fontWeight: value === opt ? 600 : 400,
-                    background: value === opt ? "#f0f4f8" : "transparent",
+                    background: value === opt ? "#e7e7ff" : undefined,
                   }}
-                  onMouseEnter={(e) => (e.currentTarget.style.background = "#f0f4f8")}
-                  onMouseLeave={(e) => (e.currentTarget.style.background = value === opt ? "#f0f4f8" : "transparent")}
                 >
                   <span className="truncate">{opt}</span>
                   {value === opt && <Check className="w-4 h-4 ml-2 shrink-0" />}
                 </button>
               ))
             ) : (
-              <div className="px-3.5 py-3 text-xs text-center" style={{ color: "var(--muted-light)" }}>
+              <div className="px-3.5 py-3 text-xs text-center" style={{ color: "#a1acb8" }}>
                 Opsi tidak ditemukan
               </div>
             )}
 
             {/* Add New Option on-the-fly */}
             {search.trim() && !isExactMatch && onAddNew && (
-              <div className="p-1 border-t" style={{ borderColor: "var(--card-border)" }}>
+              <div className="p-1.5 border-t border-[#eceef1]">
                 <button
                   type="button"
                   onClick={handleAddNew}
-                  className="w-full flex items-center px-3 py-2 text-xs font-medium rounded-md transition-colors"
-                  style={{ color: "var(--primary)", background: "#eef2f7" }}
-                  onMouseEnter={(e) => (e.currentTarget.style.background = "#e0e7f0")}
-                  onMouseLeave={(e) => (e.currentTarget.style.background = "#eef2f7")}
+                  className="w-full flex items-center px-3 py-2 text-xs font-semibold rounded-md transition-colors bg-label-primary hover:opacity-90"
                 >
                   <Plus className="w-3.5 h-3.5 mr-1.5" />
-                  Tambah &quot;<span className="font-semibold underline">{search.trim()}</span>&quot; baru
+                  Tambah &quot;<span className="underline">{search.trim()}</span>&quot; baru
                 </button>
               </div>
             )}

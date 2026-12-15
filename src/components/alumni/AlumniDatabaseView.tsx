@@ -34,12 +34,12 @@ const PATHWAYS: AlumniPathway[] = [
   "Bekerja / Wirausaha",
 ];
 
-const pathwayStyle: Record<AlumniPathway, { bg: string; color: string }> = {
-  PTN: { bg: "#e8edf4", color: "#1e3a5f" },
-  PTS: { bg: "#eef2f7", color: "#475569" },
-  "Luar Negeri": { bg: "#dff0e5", color: "#2d5a3f" },
-  Kedinasan: { bg: "#fef3cd", color: "#8a6d1b" },
-  "Bekerja / Wirausaha": { bg: "#f3e8ff", color: "#6b21a8" },
+const pathwayBadgeClass: Record<AlumniPathway, string> = {
+  PTN: "bg-label-primary",
+  PTS: "bg-label-secondary",
+  "Luar Negeri": "bg-label-success",
+  Kedinasan: "bg-label-warning",
+  "Bekerja / Wirausaha": "bg-label-info",
 };
 
 export function AlumniDatabaseView({
@@ -57,7 +57,6 @@ export function AlumniDatabaseView({
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [detailAlumni, setDetailAlumni] = useState<AlumniRecord | null>(null);
 
-  // Modal state
   const [showFormModal, setShowFormModal] = useState(false);
   const [editingAlumni, setEditingAlumni] = useState<AlumniRecord | null>(null);
   const [formName, setFormName] = useState("");
@@ -85,7 +84,6 @@ export function AlumniDatabaseView({
     return matchSearch && matchYear && matchPathway;
   });
 
-  // KPI metrics
   const totalAlumni = alumni.length;
   const ptnKedinasanCount = alumni.filter(
     (a) => a.pathway === "PTN" || a.pathway === "Kedinasan"
@@ -150,18 +148,15 @@ export function AlumniDatabaseView({
     setShowDeleteConfirm(false);
   };
 
-  const selectStyle =
-    "px-2.5 py-2 rounded border text-[11px] font-medium outline-none appearance-none cursor-pointer";
-
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h2 className="text-lg font-bold" style={{ color: "var(--foreground)" }}>
+          <h2 className="text-xl font-semibold" style={{ color: "#384551" }}>
             Database Alumni
           </h2>
-          <p className="text-xs mt-0.5" style={{ color: "var(--muted)" }}>
+          <p className="text-sm mt-0.5" style={{ color: "#697a8d" }}>
             Rekam jejak lulusan, sebaran perguruan tinggi (PTN/PTS/Luar Negeri), kedinasan, dan karir alumni sekolah.
           </p>
         </div>
@@ -169,166 +164,113 @@ export function AlumniDatabaseView({
           <button
             type="button"
             onClick={openNewModal}
-            className="flex items-center justify-center px-4 py-2 text-xs font-semibold rounded text-white shrink-0 transition-opacity hover:opacity-90"
-            style={{ background: "#1e3a5f" }}
+            className="sneat-btn-primary flex items-center justify-center px-4 py-2.5 text-sm font-medium rounded-md shrink-0"
           >
-            <Plus className="w-3.5 h-3.5 mr-1.5" /> Tambah Data Alumni
+            <Plus className="w-4 h-4 mr-1.5" /> Tambah Data Alumni
           </button>
         )}
       </div>
 
       {/* KPI Summary Cards */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        <div
-          className="p-4 rounded border"
-          style={{ background: "var(--card)", borderColor: "var(--card-border)" }}
-        >
-          <p className="text-[10px] font-semibold uppercase tracking-wider" style={{ color: "var(--muted)" }}>
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="sneat-card p-5">
+          <p className="text-xs font-medium uppercase tracking-wider" style={{ color: "#a1acb8" }}>
             Total Alumni Terdata
           </p>
-          <p className="text-xl font-bold mt-1" style={{ color: "var(--foreground)" }}>
+          <p className="text-2xl font-semibold mt-1" style={{ color: "#384551" }}>
             {totalAlumni}
           </p>
         </div>
-        <div
-          className="p-4 rounded border"
-          style={{ background: "#f3f6fb", borderColor: "#d0daea" }}
-        >
-          <p className="text-[10px] font-semibold uppercase tracking-wider" style={{ color: "#1e3a5f" }}>
+        <div className="sneat-card p-5">
+          <p className="text-xs font-medium uppercase tracking-wider" style={{ color: "#a1acb8" }}>
             PTN &amp; Kedinasan
           </p>
-          <p className="text-xl font-bold mt-1" style={{ color: "#1e3a5f" }}>
+          <p className="text-2xl font-semibold mt-1" style={{ color: "#696cff" }}>
             {ptnKedinasanCount}
           </p>
         </div>
-        <div
-          className="p-4 rounded border"
-          style={{ background: "#f2fbf5", borderColor: "#c6ebd2" }}
-        >
-          <p className="text-[10px] font-semibold uppercase tracking-wider" style={{ color: "#2d5a3f" }}>
+        <div className="sneat-card p-5">
+          <p className="text-xs font-medium uppercase tracking-wider" style={{ color: "#a1acb8" }}>
             Study Abroad
           </p>
-          <p className="text-xl font-bold mt-1" style={{ color: "#2d5a3f" }}>
+          <p className="text-2xl font-semibold mt-1" style={{ color: "#52a822" }}>
             {abroadCount}
           </p>
         </div>
-        <div
-          className="p-4 rounded border"
-          style={{ background: "var(--card)", borderColor: "var(--card-border)" }}
-        >
-          <p className="text-[10px] font-semibold uppercase tracking-wider" style={{ color: "var(--muted)" }}>
+        <div className="sneat-card p-5">
+          <p className="text-xs font-medium uppercase tracking-wider" style={{ color: "#a1acb8" }}>
             PTS / Bekerja
           </p>
-          <p className="text-xl font-bold mt-1" style={{ color: "var(--foreground)" }}>
+          <p className="text-2xl font-semibold mt-1" style={{ color: "#03a9d4" }}>
             {workPtsCount}
           </p>
         </div>
       </div>
 
-      {/* Filter Toolbar */}
-      <div
-        className="p-3 rounded border flex flex-col sm:flex-row gap-2.5"
-        style={{ background: "var(--card)", borderColor: "var(--card-border)" }}
-      >
-        <div className="relative flex-1">
-          <Search
-            className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2"
-            style={{ color: "var(--muted-light)" }}
-          />
-          <input
-            type="text"
-            placeholder="Cari nama alumni, universitas, jurusan, atau lokasi..."
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full pl-8 pr-3 py-2 rounded border text-xs outline-none"
-            style={{
-              borderColor: "var(--card-border)",
-              background: "var(--surface)",
-              color: "var(--foreground)",
-            }}
-          />
+      {/* DataTable Card */}
+      <div className="sneat-card overflow-hidden">
+        <div className="p-5 border-b border-[#eceef1] flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
+          <div className="relative flex-1 max-w-sm">
+            <Search
+              className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2"
+              style={{ color: "#a1acb8" }}
+            />
+            <input
+              type="text"
+              placeholder="Cari nama alumni, kampus, jurusan, atau lokasi..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="sneat-input pl-10 pr-3 py-2 text-sm"
+            />
+          </div>
+          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+            <select
+              value={yearFilter}
+              onChange={(e) => setYearFilter(e.target.value)}
+              className="sneat-input !w-auto px-3 py-2 text-xs font-medium cursor-pointer"
+            >
+              <option value="ALL">Semua Angkatan</option>
+              {uniqueYears.map((yr) => (
+                <option key={yr} value={yr}>
+                  Lulusan {yr}
+                </option>
+              ))}
+            </select>
+            <select
+              value={pathwayFilter}
+              onChange={(e) => setPathwayFilter(e.target.value)}
+              className="sneat-input !w-auto px-3 py-2 text-xs font-medium cursor-pointer"
+            >
+              <option value="ALL">Semua Jalur</option>
+              {PATHWAYS.map((p) => (
+                <option key={p} value={p}>
+                  {p}
+                </option>
+              ))}
+            </select>
+          </div>
         </div>
-        <div className="flex items-center gap-2 shrink-0">
-          <select
-            value={yearFilter}
-            onChange={(e) => setYearFilter(e.target.value)}
-            className={selectStyle}
-            style={{
-              borderColor: "var(--card-border)",
-              background: "var(--surface)",
-              color: "var(--foreground)",
-            }}
-          >
-            <option value="ALL">Semua Angkatan</option>
-            {uniqueYears.map((yr) => (
-              <option key={yr} value={yr}>
-                Lulusan {yr}
-              </option>
-            ))}
-          </select>
-          <select
-            value={pathwayFilter}
-            onChange={(e) => setPathwayFilter(e.target.value)}
-            className={selectStyle}
-            style={{
-              borderColor: "var(--card-border)",
-              background: "var(--surface)",
-              color: "var(--foreground)",
-            }}
-          >
-            <option value="ALL">Semua Jalur</option>
-            {PATHWAYS.map((p) => (
-              <option key={p} value={p}>
-                {p}
-              </option>
-            ))}
-          </select>
-        </div>
-      </div>
 
-      {/* Table */}
-      <div
-        className="rounded border overflow-hidden"
-        style={{ background: "var(--card)", borderColor: "var(--card-border)" }}
-      >
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
+          <table className="w-full text-left text-sm">
             <thead>
-              <tr style={{ background: "var(--surface)" }}>
-                <th
-                  className="px-4 py-3 text-[10px] font-bold uppercase tracking-widest border-b"
-                  style={{ color: "var(--muted)", borderColor: "var(--card-border)" }}
-                >
+              <tr className="border-b border-[#eceef1] bg-[#f9fafb]">
+                <th className="px-5 py-3.5 text-[11px] font-semibold uppercase tracking-wider" style={{ color: "#566a7f" }}>
                   Angkatan
                 </th>
-                <th
-                  className="px-4 py-3 text-[10px] font-bold uppercase tracking-widest border-b"
-                  style={{ color: "var(--muted)", borderColor: "var(--card-border)" }}
-                >
+                <th className="px-5 py-3.5 text-[11px] font-semibold uppercase tracking-wider" style={{ color: "#566a7f" }}>
                   Nama Alumni
                 </th>
-                <th
-                  className="px-4 py-3 text-[10px] font-bold uppercase tracking-widest border-b"
-                  style={{ color: "var(--muted)", borderColor: "var(--card-border)" }}
-                >
+                <th className="px-5 py-3.5 text-[11px] font-semibold uppercase tracking-wider" style={{ color: "#566a7f" }}>
                   Jalur
                 </th>
-                <th
-                  className="px-4 py-3 text-[10px] font-bold uppercase tracking-widest border-b"
-                  style={{ color: "var(--muted)", borderColor: "var(--card-border)" }}
-                >
+                <th className="px-5 py-3.5 text-[11px] font-semibold uppercase tracking-wider" style={{ color: "#566a7f" }}>
                   Institusi / Kampus
                 </th>
-                <th
-                  className="px-4 py-3 text-[10px] font-bold uppercase tracking-widest border-b"
-                  style={{ color: "var(--muted)", borderColor: "var(--card-border)" }}
-                >
+                <th className="px-5 py-3.5 text-[11px] font-semibold uppercase tracking-wider" style={{ color: "#566a7f" }}>
                   Jurusan / Posisi
                 </th>
-                <th
-                  className="px-4 py-3 text-[10px] font-bold uppercase tracking-widest border-b"
-                  style={{ color: "var(--muted)", borderColor: "var(--card-border)" }}
-                >
+                <th className="px-5 py-3.5 text-[11px] font-semibold uppercase tracking-wider" style={{ color: "#566a7f" }}>
                   Lokasi
                 </th>
               </tr>
@@ -336,7 +278,6 @@ export function AlumniDatabaseView({
             <tbody>
               {filteredAlumni.length > 0 ? (
                 filteredAlumni.map((a, i) => {
-                  const ps = pathwayStyle[a.pathway] || pathwayStyle.PTN;
                   const isSelected = selectedId === a.id;
                   return (
                     <React.Fragment key={a.id}>
@@ -347,49 +288,44 @@ export function AlumniDatabaseView({
                           borderBottom: isSelected
                             ? "none"
                             : i < filteredAlumni.length - 1
-                              ? "1px solid var(--card-border)"
+                              ? "1px solid #eceef1"
                               : "none",
-                          background: isSelected ? "#e6f7ed" : "transparent",
-                          boxShadow: isSelected ? "inset 3px 0 0 #22c55e" : "none",
-                        }}
-                        onMouseEnter={(e) => {
-                          if (!isSelected) e.currentTarget.style.background = "var(--surface)";
-                        }}
-                        onMouseLeave={(e) => {
-                          if (!isSelected) e.currentTarget.style.background = "transparent";
+                          background: isSelected ? "#e8fadf" : undefined,
+                          boxShadow: isSelected ? "inset 3px 0 0 #71dd37" : "none",
                         }}
                       >
-                        <td className="px-4 py-3 whitespace-nowrap font-semibold" style={{ color: "#1e3a5f" }}>
+                        <td className="px-5 py-3.5 whitespace-nowrap font-semibold text-xs" style={{ color: "#696cff" }}>
                           <span className="flex items-center">
-                            <GraduationCap className="w-3.5 h-3.5 mr-1.5" />
+                            <GraduationCap className="w-4 h-4 mr-1.5" />
                             {a.graduationYear}
                           </span>
                         </td>
-                        <td className="px-4 py-3">
-                          <p className="font-semibold" style={{ color: "var(--foreground)" }}>
+                        <td className="px-5 py-3.5">
+                          <p className="font-semibold text-sm" style={{ color: "#384551" }}>
                             {a.fullName}
                           </p>
-                          <p className="text-[10px] mt-0.5" style={{ color: "var(--muted)" }}>
+                          <p className="text-xs" style={{ color: "#a1acb8" }}>
                             Eks {a.lastClass}
                           </p>
                         </td>
-                        <td className="px-4 py-3 whitespace-nowrap">
+                        <td className="px-5 py-3.5 whitespace-nowrap">
                           <span
-                            className="px-2 py-0.5 rounded text-[10px] font-bold"
-                            style={{ background: ps.bg, color: ps.color }}
+                            className={`px-2.5 py-1 rounded text-[11px] font-semibold ${
+                              pathwayBadgeClass[a.pathway] || "bg-label-primary"
+                            }`}
                           >
                             {a.pathway}
                           </span>
                         </td>
-                        <td className="px-4 py-3 font-medium" style={{ color: "var(--foreground)" }}>
+                        <td className="px-5 py-3.5 font-medium text-xs" style={{ color: "#384551" }}>
                           {a.institution}
                         </td>
-                        <td className="px-4 py-3" style={{ color: "var(--muted)" }}>
+                        <td className="px-5 py-3.5 text-xs" style={{ color: "#697a8d" }}>
                           {a.majorOrRole}
                         </td>
-                        <td className="px-4 py-3 whitespace-nowrap" style={{ color: "var(--muted)" }}>
+                        <td className="px-5 py-3.5 whitespace-nowrap text-xs" style={{ color: "#697a8d" }}>
                           <span className="flex items-center">
-                            <MapPin className="w-3 h-3 mr-1" />
+                            <MapPin className="w-3.5 h-3.5 mr-1" style={{ color: "#a1acb8" }} />
                             {a.location}
                           </span>
                         </td>
@@ -397,30 +333,29 @@ export function AlumniDatabaseView({
 
                       {/* Inline Action Bar */}
                       {isSelected && (
-                        <tr style={{ background: "#d4f0de", boxShadow: "inset 3px 0 0 #22c55e" }}>
+                        <tr style={{ background: "#daf7c8", boxShadow: "inset 3px 0 0 #71dd37" }}>
                           <td
                             colSpan={6}
-                            className="px-4 py-2"
+                            className="px-5 py-2.5"
                             style={{
                               borderBottom:
-                                i < filteredAlumni.length - 1 ? "1px solid #b8e6c8" : "none",
+                                i < filteredAlumni.length - 1 ? "1px solid #c3eeaa" : "none",
                             }}
                           >
-                            <div className="flex items-center justify-between">
-                              <span className="text-[10px] font-semibold" style={{ color: "#16a34a" }}>
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <span className="text-xs font-semibold" style={{ color: "#52a822" }}>
                                 ✓ Terpilih — {a.fullName}
                               </span>
-                              <div className="flex items-center space-x-1.5">
+                              <div className="flex items-center space-x-2">
                                 <button
                                   type="button"
                                   onClick={(e) => {
                                     e.stopPropagation();
                                     setDetailAlumni(a);
                                   }}
-                                  className="flex items-center px-3 py-1.5 rounded text-[11px] font-semibold"
-                                  style={{ background: "#1e3a5f", color: "#ffffff" }}
+                                  className="sneat-btn-primary flex items-center px-3 py-1.5 rounded-md text-xs font-medium"
                                 >
-                                  <Eye className="w-3 h-3 mr-1" /> Detail
+                                  <Eye className="w-3.5 h-3.5 mr-1" /> Detail
                                 </button>
                                 {userRole === "BK" && (
                                   <button
@@ -429,10 +364,10 @@ export function AlumniDatabaseView({
                                       e.stopPropagation();
                                       openEditModal(a);
                                     }}
-                                    className="flex items-center px-3 py-1.5 rounded border text-[11px] font-semibold bg-white"
-                                    style={{ borderColor: "#b8e6c8", color: "var(--foreground)" }}
+                                    className="flex items-center px-3 py-1.5 rounded-md bg-white text-xs font-medium border border-[#d9dee3] hover:bg-[#f5f5f9]"
+                                    style={{ color: "#384551" }}
                                   >
-                                    <Pencil className="w-3 h-3 mr-1" /> Edit
+                                    <Pencil className="w-3.5 h-3.5 mr-1" /> Edit
                                   </button>
                                 )}
                                 {userRole === "BK" && (
@@ -444,17 +379,13 @@ export function AlumniDatabaseView({
                                           e.stopPropagation();
                                           setShowDeleteConfirm(true);
                                         }}
-                                        className="flex items-center px-3 py-1.5 rounded border text-[11px] font-semibold bg-white"
-                                        style={{ borderColor: "#f0d0d0", color: "#943030" }}
+                                        className="flex items-center px-3 py-1.5 rounded-md bg-white text-xs font-medium border border-[#ff3e1d]/30 text-[#ff3e1d] hover:bg-[#ffe0db]"
                                       >
-                                        <Trash2 className="w-3 h-3 mr-1" /> Hapus
+                                        <Trash2 className="w-3.5 h-3.5 mr-1" /> Hapus
                                       </button>
                                     ) : (
-                                      <div
-                                        className="flex items-center space-x-1.5 ml-1 pl-2.5 border-l"
-                                        style={{ borderColor: "#e0a0a0" }}
-                                      >
-                                        <span className="text-[10px] font-bold" style={{ color: "#943030" }}>
+                                      <div className="flex items-center space-x-2 ml-1 pl-2.5 border-l border-[#ff3e1d]/30">
+                                        <span className="text-xs font-semibold text-[#ff3e1d]">
                                           Yakin hapus?
                                         </span>
                                         <button
@@ -465,8 +396,7 @@ export function AlumniDatabaseView({
                                             setSelectedId(null);
                                             setShowDeleteConfirm(false);
                                           }}
-                                          className="px-2.5 py-1.5 rounded text-[11px] font-bold text-white"
-                                          style={{ background: "#dc2626" }}
+                                          className="px-3 py-1.5 rounded-md text-xs font-semibold text-white bg-[#ff3e1d]"
                                         >
                                           Ya, Hapus
                                         </button>
@@ -476,8 +406,7 @@ export function AlumniDatabaseView({
                                             e.stopPropagation();
                                             setShowDeleteConfirm(false);
                                           }}
-                                          className="px-2 py-1.5 rounded text-[11px] font-medium"
-                                          style={{ color: "var(--muted)" }}
+                                          className="px-2 py-1.5 rounded text-xs font-medium text-[#697a8d]"
                                         >
                                           Batal
                                         </button>
@@ -495,11 +424,7 @@ export function AlumniDatabaseView({
                 })
               ) : (
                 <tr>
-                  <td
-                    colSpan={6}
-                    className="px-4 py-8 text-center text-xs"
-                    style={{ color: "var(--muted-light)" }}
-                  >
+                  <td colSpan={6} className="px-5 py-10 text-center text-sm" style={{ color: "#a1acb8" }}>
                     Tidak ada data alumni yang sesuai filter.
                   </td>
                 </tr>
@@ -513,104 +438,90 @@ export function AlumniDatabaseView({
       {detailAlumni && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center p-4"
-          style={{ background: "rgba(0,0,0,0.3)" }}
+          style={{ background: "rgba(67, 89, 113, 0.45)" }}
         >
           <div
-            className="w-full max-w-lg rounded-lg shadow-xl border overflow-hidden"
-            style={{ background: "var(--card)", borderColor: "var(--card-border)" }}
+            className="w-full max-w-lg rounded-xl bg-white overflow-hidden"
+            style={{ boxShadow: "0 8px 32px rgba(67, 89, 113, 0.25)" }}
           >
-            <div
-              className="px-5 py-4 border-b flex items-center justify-between"
-              style={{ background: "var(--surface)", borderColor: "var(--card-border)" }}
-            >
+            <div className="px-6 py-4 border-b border-[#eceef1] flex items-center justify-between">
               <div>
-                <span
-                  className="text-[10px] font-bold px-2 py-0.5 rounded"
-                  style={{
-                    background: pathwayStyle[detailAlumni.pathway].bg,
-                    color: pathwayStyle[detailAlumni.pathway].color,
-                  }}
-                >
+                <span className={`text-[11px] font-semibold px-2 py-0.5 rounded ${pathwayBadgeClass[detailAlumni.pathway]}`}>
                   {detailAlumni.pathway} &middot; Angkatan {detailAlumni.graduationYear}
                 </span>
-                <h3 className="text-base font-bold mt-1" style={{ color: "var(--foreground)" }}>
+                <h3 className="text-lg font-semibold mt-1" style={{ color: "#384551" }}>
                   {detailAlumni.fullName}
                 </h3>
               </div>
               <button
                 type="button"
                 onClick={() => setDetailAlumni(null)}
-                className="p-1 rounded"
-                style={{ color: "var(--muted)" }}
+                className="p-1.5 rounded-md text-[#697a8d] hover:bg-[#f5f5f9]"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            <div className="p-5 space-y-3 text-xs">
-              <div className="p-3 rounded border" style={{ borderColor: "var(--card-border)" }}>
-                <p className="text-[10px] font-bold uppercase tracking-wider mb-1 flex items-center" style={{ color: "var(--muted-light)" }}>
-                  <Building2 className="w-3 h-3 mr-1" /> Institusi / Perusahaan
+            <div className="p-6 space-y-3.5 text-xs">
+              <div className="p-4 rounded-lg bg-[#f5f5f9]">
+                <p className="text-[11px] font-semibold uppercase tracking-wider mb-1 flex items-center" style={{ color: "#a1acb8" }}>
+                  <Building2 className="w-3.5 h-3.5 mr-1" /> Institusi / Perusahaan
                 </p>
-                <p className="font-bold text-sm" style={{ color: "#1e3a5f" }}>
+                <p className="font-semibold text-sm" style={{ color: "#696cff" }}>
                   {detailAlumni.institution}
                 </p>
-                <p className="mt-0.5" style={{ color: "var(--foreground)" }}>
+                <p className="mt-0.5" style={{ color: "#384551" }}>
                   {detailAlumni.majorOrRole}
                 </p>
               </div>
 
               <div className="grid grid-cols-2 gap-3">
-                <div className="p-3 rounded border" style={{ borderColor: "var(--card-border)" }}>
-                  <p className="text-[10px] font-bold uppercase tracking-wider mb-0.5" style={{ color: "var(--muted-light)" }}>
+                <div className="p-3.5 rounded-lg border border-[#eceef1]">
+                  <p className="text-[11px] font-semibold uppercase tracking-wider mb-0.5" style={{ color: "#a1acb8" }}>
                     Kelas Terakhir
                   </p>
-                  <p className="font-semibold" style={{ color: "var(--foreground)" }}>
+                  <p className="font-semibold" style={{ color: "#384551" }}>
                     {detailAlumni.lastClass}
                   </p>
                 </div>
-                <div className="p-3 rounded border" style={{ borderColor: "var(--card-border)" }}>
-                  <p className="text-[10px] font-bold uppercase tracking-wider mb-0.5" style={{ color: "var(--muted-light)" }}>
+                <div className="p-3.5 rounded-lg border border-[#eceef1]">
+                  <p className="text-[11px] font-semibold uppercase tracking-wider mb-0.5" style={{ color: "#a1acb8" }}>
                     Lokasi
                   </p>
-                  <p className="font-semibold" style={{ color: "var(--foreground)" }}>
+                  <p className="font-semibold" style={{ color: "#384551" }}>
                     {detailAlumni.location}
                   </p>
                 </div>
               </div>
 
               {detailAlumni.contact && (
-                <div className="p-3 rounded border" style={{ borderColor: "var(--card-border)" }}>
-                  <p className="text-[10px] font-bold uppercase tracking-wider mb-0.5 flex items-center" style={{ color: "var(--muted-light)" }}>
-                    <Mail className="w-3 h-3 mr-1" /> Kontak
+                <div className="p-3.5 rounded-lg border border-[#eceef1]">
+                  <p className="text-[11px] font-semibold uppercase tracking-wider mb-0.5 flex items-center" style={{ color: "#a1acb8" }}>
+                    <Mail className="w-3.5 h-3.5 mr-1" /> Kontak
                   </p>
-                  <p className="font-medium" style={{ color: "var(--foreground)" }}>
+                  <p className="font-medium" style={{ color: "#384551" }}>
                     {detailAlumni.contact}
                   </p>
                 </div>
               )}
 
               {detailAlumni.notes && (
-                <div className="p-3 rounded border" style={{ borderColor: "var(--card-border)", background: "var(--surface)" }}>
-                  <p className="text-[10px] font-bold uppercase tracking-wider mb-1" style={{ color: "var(--muted-light)" }}>
+                <div className="p-3.5 rounded-lg bg-[#f5f5f9]">
+                  <p className="text-[11px] font-semibold uppercase tracking-wider mb-1" style={{ color: "#a1acb8" }}>
                     Catatan BK
                   </p>
-                  <p className="leading-relaxed" style={{ color: "var(--foreground)" }}>
+                  <p className="leading-relaxed" style={{ color: "#384551" }}>
                     {detailAlumni.notes}
                   </p>
                 </div>
               )}
             </div>
 
-            <div
-              className="px-5 py-3 border-t flex justify-end"
-              style={{ background: "var(--surface)", borderColor: "var(--card-border)" }}
-            >
+            <div className="px-6 py-3.5 border-t border-[#eceef1] flex justify-end bg-[#f9fafb]">
               <button
                 type="button"
                 onClick={() => setDetailAlumni(null)}
-                className="px-4 py-2 rounded text-xs font-semibold text-white"
-                style={{ background: "#1e3a5f" }}
+                className="sneat-btn-primary px-5 py-2 rounded-md text-xs font-medium"
               >
                 Tutup
               </button>
@@ -623,33 +534,29 @@ export function AlumniDatabaseView({
       {showFormModal && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center p-4"
-          style={{ background: "rgba(0,0,0,0.3)" }}
+          style={{ background: "rgba(67, 89, 113, 0.45)" }}
         >
           <div
-            className="w-full max-w-xl rounded-lg shadow-xl border overflow-hidden flex flex-col max-h-[90vh]"
-            style={{ background: "var(--card)", borderColor: "var(--card-border)" }}
+            className="w-full max-w-xl rounded-xl bg-white overflow-hidden flex flex-col max-h-[90vh]"
+            style={{ boxShadow: "0 8px 32px rgba(67, 89, 113, 0.25)" }}
           >
-            <div
-              className="px-5 py-3.5 border-b flex items-center justify-between"
-              style={{ background: "var(--surface)", borderColor: "var(--card-border)" }}
-            >
-              <h3 className="text-sm font-bold" style={{ color: "var(--foreground)" }}>
+            <div className="px-6 py-4 border-b border-[#eceef1] flex items-center justify-between">
+              <h3 className="text-base font-semibold" style={{ color: "#384551" }}>
                 {editingAlumni ? `Edit Alumni: ${editingAlumni.fullName}` : "Tambah Data Alumni Baru"}
               </h3>
               <button
                 type="button"
                 onClick={() => setShowFormModal(false)}
-                className="p-1 rounded"
-                style={{ color: "var(--muted)" }}
+                className="p-1.5 rounded-md text-[#697a8d] hover:bg-[#f5f5f9]"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <form onSubmit={handleSave} className="p-5 overflow-y-auto space-y-4 text-xs">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <form onSubmit={handleSave} className="p-6 overflow-y-auto space-y-4 text-sm">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-[11px] font-semibold uppercase tracking-wider mb-1" style={{ color: "var(--muted)" }}>
+                  <label className="block text-xs font-medium uppercase tracking-wide mb-1.5" style={{ color: "#566a7f" }}>
                     Nama Lengkap Alumni *
                   </label>
                   <input
@@ -658,12 +565,11 @@ export function AlumniDatabaseView({
                     onChange={(e) => setFormName(e.target.value)}
                     required
                     placeholder="Nama lengkap alumni"
-                    className="w-full px-3 py-2 rounded border text-sm outline-none"
-                    style={{ borderColor: "var(--card-border)", color: "var(--foreground)" }}
+                    className="sneat-input px-3.5 py-2.5 text-sm"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-semibold uppercase tracking-wider mb-1" style={{ color: "var(--muted)" }}>
+                  <label className="block text-xs font-medium uppercase tracking-wide mb-1.5" style={{ color: "#566a7f" }}>
                     Tahun Lulus *
                   </label>
                   <input
@@ -672,13 +578,12 @@ export function AlumniDatabaseView({
                     onChange={(e) => setFormYear(e.target.value)}
                     required
                     placeholder="2025"
-                    className="w-full px-3 py-2 rounded border text-sm outline-none"
-                    style={{ borderColor: "var(--card-border)", color: "var(--foreground)" }}
+                    className="sneat-input px-3.5 py-2.5 text-sm"
                   />
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <CreatableCombobox
                   label="Kelas Terakhir"
                   options={options.classes}
@@ -688,14 +593,13 @@ export function AlumniDatabaseView({
                   required
                 />
                 <div>
-                  <label className="block text-[11px] font-semibold uppercase tracking-wider mb-1" style={{ color: "var(--muted)" }}>
+                  <label className="block text-xs font-medium uppercase tracking-wide mb-1.5" style={{ color: "#566a7f" }}>
                     Jalur Karir / Studi *
                   </label>
                   <select
                     value={formPathway}
                     onChange={(e) => setFormPathway(e.target.value as AlumniPathway)}
-                    className="w-full px-3 py-2.5 rounded border text-sm outline-none bg-white"
-                    style={{ borderColor: "var(--card-border)", color: "var(--foreground)" }}
+                    className="sneat-input px-3.5 py-2.5 text-sm"
                   >
                     {PATHWAYS.map((p) => (
                       <option key={p} value={p}>
@@ -707,7 +611,7 @@ export function AlumniDatabaseView({
               </div>
 
               <div>
-                <label className="block text-[11px] font-semibold uppercase tracking-wider mb-1" style={{ color: "var(--muted)" }}>
+                <label className="block text-xs font-medium uppercase tracking-wide mb-1.5" style={{ color: "#566a7f" }}>
                   Nama Universitas / Institusi / Perusahaan *
                 </label>
                 <input
@@ -716,14 +620,13 @@ export function AlumniDatabaseView({
                   onChange={(e) => setFormInstitution(e.target.value)}
                   required
                   placeholder="Contoh: Universitas Indonesia / Universiti Malaya / PT ..."
-                  className="w-full px-3 py-2 rounded border text-sm outline-none"
-                  style={{ borderColor: "var(--card-border)", color: "var(--foreground)" }}
+                  className="sneat-input px-3.5 py-2.5 text-sm"
                 />
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-[11px] font-semibold uppercase tracking-wider mb-1" style={{ color: "var(--muted)" }}>
+                  <label className="block text-xs font-medium uppercase tracking-wide mb-1.5" style={{ color: "#566a7f" }}>
                     Jurusan / Program Studi / Posisi *
                   </label>
                   <input
@@ -732,12 +635,11 @@ export function AlumniDatabaseView({
                     onChange={(e) => setFormMajorOrRole(e.target.value)}
                     required
                     placeholder="Contoh: S1 Kedokteran / Software Engineer"
-                    className="w-full px-3 py-2 rounded border text-sm outline-none"
-                    style={{ borderColor: "var(--card-border)", color: "var(--foreground)" }}
+                    className="sneat-input px-3.5 py-2.5 text-sm"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-semibold uppercase tracking-wider mb-1" style={{ color: "var(--muted)" }}>
+                  <label className="block text-xs font-medium uppercase tracking-wide mb-1.5" style={{ color: "#566a7f" }}>
                     Kota / Negara
                   </label>
                   <input
@@ -745,14 +647,13 @@ export function AlumniDatabaseView({
                     value={formLocation}
                     onChange={(e) => setFormLocation(e.target.value)}
                     placeholder="Contoh: Depok, Jawa Barat"
-                    className="w-full px-3 py-2 rounded border text-sm outline-none"
-                    style={{ borderColor: "var(--card-border)", color: "var(--foreground)" }}
+                    className="sneat-input px-3.5 py-2.5 text-sm"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-[11px] font-semibold uppercase tracking-wider mb-1" style={{ color: "var(--muted)" }}>
+                <label className="block text-xs font-medium uppercase tracking-wide mb-1.5" style={{ color: "#566a7f" }}>
                   Email / No. HP Alumni
                 </label>
                 <input
@@ -760,13 +661,12 @@ export function AlumniDatabaseView({
                   value={formContact}
                   onChange={(e) => setFormContact(e.target.value)}
                   placeholder="email@alumni.sch.id"
-                  className="w-full px-3 py-2 rounded border text-sm outline-none"
-                  style={{ borderColor: "var(--card-border)", color: "var(--foreground)" }}
+                  className="sneat-input px-3.5 py-2.5 text-sm"
                 />
               </div>
 
               <div>
-                <label className="block text-[11px] font-semibold uppercase tracking-wider mb-1" style={{ color: "var(--muted)" }}>
+                <label className="block text-xs font-medium uppercase tracking-wide mb-1.5" style={{ color: "#566a7f" }}>
                   Catatan Tambahan
                 </label>
                 <textarea
@@ -774,24 +674,21 @@ export function AlumniDatabaseView({
                   value={formNotes}
                   onChange={(e) => setFormNotes(e.target.value)}
                   placeholder="Jalur masuk (SNBP/SNBT/Beasiswa), prestasi, dll."
-                  className="w-full px-3 py-2 rounded border text-sm outline-none"
-                  style={{ borderColor: "var(--card-border)", color: "var(--foreground)" }}
+                  className="sneat-input px-3.5 py-2.5 text-sm"
                 />
               </div>
 
-              <div className="flex justify-end space-x-2 pt-2 border-t" style={{ borderColor: "var(--card-border)" }}>
+              <div className="flex justify-end space-x-2.5 pt-3 border-t border-[#eceef1]">
                 <button
                   type="button"
                   onClick={() => setShowFormModal(false)}
-                  className="px-4 py-2 rounded border text-xs font-semibold"
-                  style={{ borderColor: "var(--card-border)", color: "var(--muted)" }}
+                  className="px-4 py-2 rounded-md border border-[#d9dee3] text-xs font-medium text-[#566a7f] hover:bg-[#f5f5f9]"
                 >
                   Batal
                 </button>
                 <button
                   type="submit"
-                  className="flex items-center px-4 py-2 rounded text-xs font-semibold text-white"
-                  style={{ background: "#1e3a5f" }}
+                  className="sneat-btn-primary flex items-center px-4 py-2 rounded-md text-xs font-medium"
                 >
                   <Check className="w-3.5 h-3.5 mr-1" /> Simpan Data Alumni
                 </button>
