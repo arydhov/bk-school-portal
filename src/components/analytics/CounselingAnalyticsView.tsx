@@ -750,12 +750,12 @@ export function CounselingAnalyticsView({ reports, students }: CounselingAnalyti
             />
           </div>
 
-          {/* Row 2: Fullday vs Boarding + Aspek Masalah + Level Masalah */}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          {/* Row 2: Fullday vs Boarding + Aspek Masalah + Level Masalah (2-col wide cards so pie labels never clip) */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             <ChartCard
               title="KATEGORI KELAS (FULLDAY / BOARDING)"
               subtitle="Perbandingan program Reguler & Ma'had"
-              height={300}
+              height={310}
               exportFileName="kategori-kelas-fullday-boarding"
               option={buildPieOption({
                 data: programPieData,
@@ -765,7 +765,7 @@ export function CounselingAnalyticsView({ reports, students }: CounselingAnalyti
             <ChartCard
               title="ASPEK MASALAH"
               subtitle="Pribadi, Sosial, Belajar, Karir"
-              height={300}
+              height={310}
               exportFileName="sebaran-aspek-masalah"
               option={buildPieOption({
                 data: aspectPieData,
@@ -773,13 +773,22 @@ export function CounselingAnalyticsView({ reports, students }: CounselingAnalyti
               })}
             />
             <ChartCard
-              className="md:col-span-2 lg:col-span-1"
               title="LEVEL MASALAH"
               subtitle="Ringan, Sedang, Berat, Khusus"
-              height={300}
+              height={310}
               exportFileName="sebaran-level-masalah"
               option={buildPieOption({
                 data: levelPieData,
+                isMobile,
+              })}
+            />
+            <ChartCard
+              title="METODE KONSELING"
+              subtitle="Individual, Classical, Kelompok, Home Visit"
+              height={310}
+              exportFileName="sebaran-metode-konseling"
+              option={buildPieOption({
+                data: methodPieData,
                 isMobile,
               })}
             />
@@ -842,23 +851,12 @@ export function CounselingAnalyticsView({ reports, students }: CounselingAnalyti
             />
           </div>
 
-          {/* Row 4: Metode Konseling + Status Kasus + Tindakan Kasus */}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            <ChartCard
-              title="METODE KONSELING"
-              subtitle="Individual, Classical, Kelompok, Home Visit"
-              height={310}
-              exportFileName="sebaran-metode-konseling"
-              option={buildPieOption({
-                data: methodPieData,
-                isMobile,
-              })}
-            />
-
+          {/* Row 4: Status Kasus + Tindakan Kasus */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             <ChartCard
               title="STATUS KONSELING / KASUS"
               subtitle="Case Closed, Monitoring, Referral"
-              height={310}
+              height={320}
               exportFileName="sebaran-status-kasus"
               headerRight={
                 <div className="inline-flex rounded-md border border-[#d9dee3] overflow-hidden text-[11px]">
@@ -899,10 +897,9 @@ export function CounselingAnalyticsView({ reports, students }: CounselingAnalyti
             />
 
             <ChartCard
-              className="md:col-span-2 lg:col-span-1"
               title="TINDAKAN KASUS"
               subtitle="Clear, Nasihat, Surat Komitmen & SP"
-              height={310}
+              height={320}
               exportFileName="sebaran-tindakan-kasus"
               headerRight={
                 <div className="inline-flex rounded-md border border-[#d9dee3] overflow-hidden text-[11px]">

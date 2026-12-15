@@ -80,11 +80,11 @@ export function buildPieOption({
         type: "pie",
         radius: donut
           ? isMobile
-            ? ["38%", "64%"]
-            : ["42%", "68%"]
+            ? ["38%", "62%"]
+            : ["40%", "60%"]
           : isMobile
-            ? "58%"
-            : "66%",
+            ? "56%"
+            : "56%",
         center: isMobile ? ["50%", "42%"] : ["50%", "50%"],
         avoidLabelOverlap: true,
         itemStyle: {

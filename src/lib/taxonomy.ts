@@ -254,12 +254,15 @@ export function findIndicatorDef(indicator: string): IndicatorDefinition | undef
 
 export function getIndicatorsForAspect(aspect: string, allIndicators: string[]): string[] {
   const up = aspect.trim().toUpperCase();
-  const preferred = OFFICIAL_INDICATORS.filter((d) => d.aspects.includes(up)).map((d) => d.label);
+  const primary = OFFICIAL_INDICATORS.filter((d) => d.aspects[0] === up).map((d) => d.label);
+  const secondary = OFFICIAL_INDICATORS.filter(
+    (d) => d.aspects[0] !== up && d.aspects.includes(up)
+  ).map((d) => d.label);
+  const preferred = [...primary, ...secondary];
   if (preferred.length === 0) return allIndicators;
   const preferredCodes = new Set(OFFICIAL_INDICATORS.filter((d) => d.aspects.includes(up)).map((d) => d.code));
-  const matched = allIndicators.filter((ind) => preferredCodes.has(getIndicatorCode(ind)));
   const rest = allIndicators.filter((ind) => !preferredCodes.has(getIndicatorCode(ind)));
-  return Array.from(new Set([...matched, ...preferred, ...rest]));
+  return Array.from(new Set([...preferred, ...rest]));
 }
 
 export function getBehaviorItemsForIndicator(indicator: string, allItems: string[]): string[] {
