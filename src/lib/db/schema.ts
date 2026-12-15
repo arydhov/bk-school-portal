@@ -64,7 +64,7 @@ export const users = pgTable("users", {
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow(),
 });
 
-// 3. STUDENTS & PARENT RELATIONS
+// 3. STUDENTS, PROFILING & PARENT RELATIONS
 export const students = pgTable("students", {
   id: uuid("id").defaultRandom().primaryKey(),
   schoolUnitId: uuid("school_unit_id").references(() => schoolUnits.id),
@@ -72,6 +72,12 @@ export const students = pgTable("students", {
   fullName: varchar("full_name", { length: 150 }).notNull(),
   className: varchar("class_name", { length: 50 }).notNull(),
   homeroomTeacher: varchar("homeroom_teacher", { length: 150 }).notNull(),
+  learningStyle: varchar("learning_style", { length: 30 }),
+  interests: text("interests"),
+  careerGoal: text("career_goal"),
+  personalityNotes: text("personality_notes"),
+  achievements: text("achievements"),
+  parentPhone: varchar("parent_phone", { length: 25 }),
   status: varchar("status", { length: 30 }).default("ACTIVE"),
   metadata: jsonb("metadata").default({}),
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow(),
@@ -122,6 +128,13 @@ export const behaviorItems = pgTable("behavior_items", {
 export const actionTypes = pgTable("action_types", {
   id: uuid("id").defaultRandom().primaryKey(),
   name: varchar("name", { length: 100 }).notNull().unique(),
+  createdBy: uuid("created_by").references(() => users.id),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow(),
+});
+
+export const homeroomTeachers = pgTable("homeroom_teachers", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  fullName: varchar("full_name", { length: 150 }).notNull().unique(),
   createdBy: uuid("created_by").references(() => users.id),
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow(),
 });
@@ -179,4 +192,45 @@ export const notifications = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow(),
   },
   (t) => [index("idx_notifications_user_unread").on(t.userId, t.isRead)]
+);
+
+// 7. REPORT ATTACHMENTS (CLOUDFLARE R2 EVIDENCE PHOTOS)
+export const reportAttachments = pgTable(
+  "report_attachments",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    reportId: uuid("report_id")
+      .notNull()
+      .references(() => counselingReports.id, { onDelete: "cascade" }),
+    fileName: varchar("file_name", { length: 255 }).notNull(),
+    r2Key: varchar("r2_key", { length: 500 }).notNull(),
+    fileUrl: text("file_url").notNull(),
+    mimeType: varchar("mime_type", { length: 100 }).default("image/jpeg"),
+    uploadedBy: uuid("uploaded_by").references(() => users.id),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow(),
+  },
+  (t) => [index("idx_attachments_report").on(t.reportId)]
+);
+
+// 8. ALUMNI DATABASE
+export const alumniRecords = pgTable(
+  "alumni_records",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    fullName: varchar("full_name", { length: 150 }).notNull(),
+    graduationYear: varchar("graduation_year", { length: 10 }).notNull(),
+    lastClass: varchar("last_class", { length: 50 }).notNull(),
+    pathway: varchar("pathway", { length: 50 }).notNull(), // 'PTN', 'PTS', 'Luar Negeri', 'Kedinasan', 'Bekerja / Wirausaha'
+    institution: varchar("institution", { length: 200 }).notNull(),
+    majorOrRole: varchar("major_or_role", { length: 200 }).notNull(),
+    location: varchar("location", { length: 150 }).default("Indonesia"),
+    contact: varchar("contact", { length: 150 }),
+    notes: text("notes"),
+    createdBy: uuid("created_by").references(() => users.id),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow(),
+  },
+  (t) => [
+    index("idx_alumni_year").on(t.graduationYear),
+    index("idx_alumni_pathway").on(t.pathway),
+  ]
 );
