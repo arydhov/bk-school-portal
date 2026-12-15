@@ -12,7 +12,7 @@ interface CounselingFormProps {
   initialData?: CounselingReport | null;
   onAddNewOption: (category: keyof DropdownOptions, val: string) => void;
   onAddNewStudent: (student: Student) => void;
-  onSubmitReport: (report: CounselingReport) => void;
+  onSubmitReport: (report: CounselingReport) => Promise<void> | void;
   onCancel: () => void;
 }
 
@@ -91,6 +91,7 @@ export function CounselingForm({
   const [action, setAction] = useState(initialData?.action || options.actions[0] || "CLEAR");
   const [evidencePhotos, setEvidencePhotos] = useState<EvidencePhoto[]>(initialData?.evidencePhotos || []);
   const [isDragging, setIsDragging] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -148,52 +149,58 @@ export function CounselingForm({
     setEvidencePhotos((prev) => prev.filter((p) => p.id !== photoId));
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSubmitting) return;
     if (!studentName.trim()) { setError("Pilih atau tambahkan nama siswa terlebih dahulu."); return; }
     if (!className.trim()) { setError("Pilih atau tambahkan kelas siswa terlebih dahulu."); return; }
     if (!homeroomTeacher.trim()) { setError("Pilih atau tambahkan nama wali kelas terlebih dahulu."); return; }
     if (!bapContent.trim()) { setError("BAP / kronologi kasus wajib diisi."); return; }
     if (!counselorAdvice.trim()) { setError("Arahan konselor wajib diisi."); return; }
 
-    let finalStudentId = existingStudent?.id || initialData?.studentId || "";
-    if (!existingStudent) {
-      finalStudentId = "std-" + Date.now();
-      onAddNewStudent({
-        id: finalStudentId,
-        nis: String(Math.floor(20260000 + Math.random() * 9999)),
-        fullName: studentName.trim(),
+    setIsSubmitting(true);
+    try {
+      let finalStudentId = existingStudent?.id || initialData?.studentId || "";
+      if (!existingStudent) {
+        finalStudentId = "std-" + Date.now();
+        onAddNewStudent({
+          id: finalStudentId,
+          nis: String(Math.floor(20260000 + Math.random() * 9999)),
+          fullName: studentName.trim(),
+          className: className.trim(),
+          homeroomTeacher: homeroomTeacher.trim(),
+        });
+      }
+
+      const now = new Date();
+      const report: CounselingReport = {
+        id: initialData?.id || "rep-" + Date.now(),
+        reportNumber:
+          initialData?.reportNumber ||
+          `BK/${now.getFullYear()}/${String(now.getMonth() + 1).padStart(2, "0")}/${Math.floor(100 + Math.random() * 900)}`,
+        counselingDate,
+        studentId: finalStudentId,
+        studentName: studentName.trim(),
         className: className.trim(),
         homeroomTeacher: homeroomTeacher.trim(),
-      });
+        counselorId: initialData?.counselorId || currentUser.id,
+        counselorName: initialData?.counselorName || currentUser.fullName,
+        aspect,
+        indicator,
+        behaviorItem,
+        problemLevel,
+        counselingMethod,
+        bapContent,
+        counselorAdvice,
+        status,
+        action,
+        evidencePhotos,
+        createdAt: initialData?.createdAt || now.toISOString(),
+      };
+      await onSubmitReport(report);
+    } finally {
+      setIsSubmitting(false);
     }
-
-    const now = new Date();
-    const report: CounselingReport = {
-      id: initialData?.id || "rep-" + Date.now(),
-      reportNumber:
-        initialData?.reportNumber ||
-        `BK/${now.getFullYear()}/${String(now.getMonth() + 1).padStart(2, "0")}/${Math.floor(100 + Math.random() * 900)}`,
-      counselingDate,
-      studentId: finalStudentId,
-      studentName: studentName.trim(),
-      className: className.trim(),
-      homeroomTeacher: homeroomTeacher.trim(),
-      counselorId: initialData?.counselorId || currentUser.id,
-      counselorName: initialData?.counselorName || currentUser.fullName,
-      aspect,
-      indicator,
-      behaviorItem,
-      problemLevel,
-      counselingMethod,
-      bapContent,
-      counselorAdvice,
-      status,
-      action,
-      evidencePhotos,
-      createdAt: initialData?.createdAt || now.toISOString(),
-    };
-    onSubmitReport(report);
   };
 
   const sectionHeader = (num: number, title: string) => (
@@ -432,8 +439,8 @@ export function CounselingForm({
           <button type="button" onClick={onCancel} className="px-4 py-2.5 text-xs font-semibold rounded border transition-colors" style={{ borderColor: "var(--card-border)", color: "var(--muted)" }}>
             Batal
           </button>
-          <button type="submit" className="flex items-center px-5 py-2.5 text-xs font-semibold rounded text-white transition-opacity hover:opacity-90" style={{ background: "#1e3a5f" }}>
-            <Send className="w-3.5 h-3.5 mr-1.5" /> {isEditing ? "Simpan Perubahan" : "Simpan & Kirim Notifikasi"}
+          <button type="submit" disabled={isSubmitting} className="flex items-center px-5 py-2.5 text-xs font-semibold rounded text-white transition-opacity hover:opacity-90 disabled:opacity-60" style={{ background: "#1e3a5f" }}>
+            <Send className="w-3.5 h-3.5 mr-1.5" /> {isSubmitting ? "Menyimpan..." : isEditing ? "Simpan Perubahan" : "Simpan & Kirim Notifikasi"}
           </button>
         </div>
       </form>

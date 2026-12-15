@@ -1,15 +1,8 @@
 "use client";
 
-import React, { useState } from "react";
-import { UserRole, CounselingReport, AppNotification, DropdownOptions, User, Student, AlumniRecord } from "@/types";
-import {
-  MOCK_USERS,
-  MOCK_STUDENTS,
-  INITIAL_DROPDOWN_OPTIONS,
-  INITIAL_REPORTS,
-  INITIAL_NOTIFICATIONS,
-  INITIAL_ALUMNI,
-} from "@/lib/mock-data";
+import React, { useState, useEffect, useCallback } from "react";
+import { CounselingReport, AppNotification, DropdownOptions, User, Student, AlumniRecord } from "@/types";
+import { INITIAL_DROPDOWN_OPTIONS } from "@/lib/mock-data";
 import { LoginPage } from "@/components/auth/LoginPage";
 import { Navbar } from "@/components/layout/Navbar";
 import { CounselingTable } from "@/components/counseling/CounselingTable";
@@ -17,10 +10,20 @@ import { CounselingForm } from "@/components/counseling/CounselingForm";
 import { DetailModal } from "@/components/counseling/DetailModal";
 import { IndividualProfilingView } from "@/components/profiling/IndividualProfilingView";
 import { AlumniDatabaseView } from "@/components/alumni/AlumniDatabaseView";
-import { ClipboardList, Users, GraduationCap, ArrowRight, CheckCircle } from "lucide-react";
+import { ClipboardList, Users, GraduationCap, ArrowRight, CheckCircle, AlertCircle } from "lucide-react";
+
+interface PortalDataPayload {
+  user: User | null;
+  students?: Student[];
+  reports?: CounselingReport[];
+  notifications?: AppNotification[];
+  dropdownOptions?: DropdownOptions;
+  alumni?: AlumniRecord[];
+}
 
 export default function HomePage() {
-  // Auth State
+  // Auth & Loading State
+  const [isInitializing, setIsInitializing] = useState(true);
   const [loggedInUser, setLoggedInUser] = useState<User | null>(null);
 
   // Navigation
@@ -28,26 +31,81 @@ export default function HomePage() {
     "PORTAL_HUB" | "COUNSELING_VIEW" | "COUNSELING_FORM" | "PROFILING_VIEW" | "ALUMNI_VIEW"
   >("PORTAL_HUB");
 
-  // Data
-  const [students, setStudents] = useState<Student[]>(MOCK_STUDENTS);
-  const [alumni, setAlumni] = useState<AlumniRecord[]>(INITIAL_ALUMNI);
-  const [reports, setReports] = useState<CounselingReport[]>(INITIAL_REPORTS);
-  const [notifications, setNotifications] = useState<AppNotification[]>(INITIAL_NOTIFICATIONS);
+  // Data (synced with Supabase PostgreSQL)
+  const [students, setStudents] = useState<Student[]>([]);
+  const [alumni, setAlumni] = useState<AlumniRecord[]>([]);
+  const [reports, setReports] = useState<CounselingReport[]>([]);
+  const [notifications, setNotifications] = useState<AppNotification[]>([]);
   const [dropdownOptions, setDropdownOptions] = useState<DropdownOptions>(INITIAL_DROPDOWN_OPTIONS);
   const [selectedReport, setSelectedReport] = useState<CounselingReport | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [toastError, setToastError] = useState<string | null>(null);
   const [editingReport, setEditingReport] = useState<CounselingReport | null>(null);
+
+  const showToast = useCallback((msg: string, isError = false) => {
+    if (isError) {
+      setToastError(msg);
+      setTimeout(() => setToastError(null), 4000);
+    } else {
+      setToastMessage(msg);
+      setTimeout(() => setToastMessage(null), 4000);
+    }
+  }, []);
+
+  const applyPortalData = useCallback((data: PortalDataPayload) => {
+    if (!data.user) {
+      setLoggedInUser(null);
+      return;
+    }
+    setLoggedInUser(data.user);
+    if (data.students) setStudents(data.students);
+    if (data.reports) setReports(data.reports);
+    if (data.notifications) setNotifications(data.notifications);
+    if (data.dropdownOptions) setDropdownOptions(data.dropdownOptions);
+    if (data.alumni) setAlumni(data.alumni);
+  }, []);
+
+  // Load initial session & seed DB on mount
+  useEffect(() => {
+    let active = true;
+    fetch("/api/bootstrap")
+      .then((res) => res.json())
+      .then((data: PortalDataPayload) => {
+        if (!active) return;
+        applyPortalData(data);
+      })
+      .catch(() => {
+        // Leave loggedOut state cleanly
+      })
+      .finally(() => {
+        if (active) setIsInitializing(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [applyPortalData]);
+
+  // === INITIAL LOADING ===
+  if (isInitializing) {
+    return (
+      <div className="min-h-screen flex items-center justify-center" style={{ background: "var(--background)" }}>
+        <div className="text-center space-y-2">
+          <div className="w-8 h-8 border-2 border-[#1e3a5f] border-t-transparent rounded-full animate-spin mx-auto" />
+          <p className="text-xs font-medium" style={{ color: "var(--muted)" }}>
+            Menghubungkan ke database sekolah...
+          </p>
+        </div>
+      </div>
+    );
+  }
 
   // === LOGIN ===
   if (!loggedInUser) {
     return (
       <LoginPage
-        onLogin={(email: string) => {
-          const user = MOCK_USERS.find((u) => u.email === email);
-          if (user) {
-            setLoggedInUser(user);
-            setCurrentView("PORTAL_HUB");
-          }
+        onLoginSuccess={(data: PortalDataPayload) => {
+          applyPortalData(data);
+          setCurrentView("PORTAL_HUB");
         }}
       />
     );
@@ -56,16 +114,29 @@ export default function HomePage() {
   const activeRole = loggedInUser.role;
 
   // Handle Add New Dynamic Option
-  const handleAddNewOption = (category: keyof DropdownOptions, newValue: string) => {
+  const handleAddNewOption = async (category: keyof DropdownOptions, newValue: string) => {
+    const trimmed = newValue.trim();
+    if (!trimmed) return;
+
     setDropdownOptions((prev) => {
       const list = prev[category] as string[];
-      if (!list.includes(newValue)) return { ...prev, [category]: [...list, newValue] };
+      if (!list.includes(trimmed)) return { ...prev, [category]: [...list, trimmed] };
       return prev;
     });
+
+    try {
+      await fetch("/api/options", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ category, value: trimmed }),
+      });
+    } catch {
+      // ignore offline error
+    }
   };
 
-  // Handle Add New Student
-  const handleAddNewStudent = (newStudent: Student) => {
+  // Handle local optimistic student state (real insert happens in POST /api/reports or /api/students)
+  const handleAddNewStudentLocal = (newStudent: Student) => {
     setStudents((prev) => {
       const exists = prev.some((s) => s.fullName.toLowerCase() === newStudent.fullName.toLowerCase());
       return exists ? prev : [...prev, newStudent];
@@ -74,64 +145,60 @@ export default function HomePage() {
     handleAddNewOption("homeroomTeachers", newStudent.homeroomTeacher);
   };
 
-  // Handle Submit (Create or Edit)
-  const handleSubmitReport = (submittedReport: CounselingReport) => {
-    if (editingReport) {
-      setReports((prev) => prev.map((r) => (r.id === submittedReport.id ? submittedReport : r)));
-      setEditingReport(null);
-      setCurrentView("COUNSELING_VIEW");
-      setToastMessage(`Laporan ${submittedReport.reportNumber} berhasil diperbarui.`);
-      setTimeout(() => setToastMessage(null), 4000);
-      return;
-    }
+  // Handle Submit Report (Create or Edit -> Supabase)
+  const handleSubmitReport = async (submittedReport: CounselingReport) => {
+    try {
+      if (editingReport) {
+        const res = await fetch(`/api/reports/${editingReport.id}`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(submittedReport),
+        });
+        const json = await res.json();
+        if (!res.ok) {
+          showToast(json.error || "Gagal memperbarui laporan.", true);
+          return;
+        }
+        setReports((prev) => prev.map((r) => (r.id === json.report.id ? json.report : r)));
+        if (json.createdStudent) {
+          setStudents((prev) => [
+            ...prev.filter((s) => s.fullName.toLowerCase() !== json.createdStudent.fullName.toLowerCase()),
+            json.createdStudent,
+          ]);
+        }
+        setEditingReport(null);
+        setCurrentView("COUNSELING_VIEW");
+        showToast(`Laporan ${json.report.reportNumber} berhasil diperbarui.`);
+        return;
+      }
 
-    setReports((prev) => [submittedReport, ...prev]);
-
-    const newNotifs: AppNotification[] = [];
-    const student = students.find((s) => s.id === submittedReport.studentId);
-    if (student?.parentId) {
-      newNotifs.push({
-        id: "notif-" + Date.now() + "-p",
-        userId: student.parentId,
-        reportId: submittedReport.id,
-        title: `Laporan Konseling Baru: ${submittedReport.studentName}`,
-        message: `${submittedReport.counselorName} menambahkan catatan konseling dengan tindakan '${submittedReport.action}'.`,
-        isRead: false,
-        createdAt: new Date().toISOString(),
+      const res = await fetch("/api/reports", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(submittedReport),
       });
+      const json = await res.json();
+      if (!res.ok) {
+        showToast(json.error || "Gagal menyimpan laporan.", true);
+        return;
+      }
+
+      setReports((prev) => [json.report, ...prev]);
+      if (json.createdStudent) {
+        setStudents((prev) => [
+          ...prev.filter((s) => s.fullName.toLowerCase() !== json.createdStudent.fullName.toLowerCase()),
+          json.createdStudent,
+        ]);
+      }
+      if (Array.isArray(json.notifications) && json.notifications.length > 0) {
+        setNotifications((prev) => [...json.notifications, ...prev]);
+      }
+      setCurrentView("COUNSELING_VIEW");
+      showToast(`Laporan ${json.report.reportNumber} berhasil disimpan ke Supabase.`);
+    } catch {
+      showToast("Gagal terhubung ke server.", true);
     }
-    newNotifs.push({
-      id: "notif-" + Date.now() + "-b",
-      userId: "user-bod-1",
-      reportId: submittedReport.id,
-      title: `Laporan Kasus [${submittedReport.problemLevel}] - ${submittedReport.className}`,
-      message: `Kasus baru: ${submittedReport.studentName} (${submittedReport.className}) oleh ${submittedReport.counselorName}.`,
-      isRead: false,
-      createdAt: new Date().toISOString(),
-    });
-    setNotifications((prev) => [...newNotifs, ...prev]);
-    setCurrentView("COUNSELING_VIEW");
-    setToastMessage(`Laporan ${submittedReport.reportNumber} berhasil disimpan.`);
-    setTimeout(() => setToastMessage(null), 4000);
   };
-
-  // Filter visible reports
-  const visibleReports = reports.filter((r) => {
-    if (activeRole === "WALI_MURID") {
-      if (loggedInUser.id === "user-parent-1") return r.studentName.includes("Zufan");
-      if (loggedInUser.id === "user-parent-2") return r.studentName.includes("CYRILLA");
-      return false;
-    }
-    return true;
-  });
-
-  // Filter visible students for Profiling
-  const visibleStudents = students.filter((s) => {
-    if (activeRole === "WALI_MURID") {
-      return s.parentId === loggedInUser.id;
-    }
-    return true;
-  });
 
   // Menu items for Portal Hub
   const menuItems = [
@@ -166,18 +233,41 @@ export default function HomePage() {
       <Navbar
         currentUser={loggedInUser}
         notifications={notifications}
-        onMarkNotificationAsRead={(id) => setNotifications((prev) => prev.map((n) => (n.id === id ? { ...n, isRead: true } : n)))}
+        onMarkNotificationAsRead={async (id) => {
+          setNotifications((prev) => prev.map((n) => (n.id === id ? { ...n, isRead: true } : n)));
+          try {
+            await fetch(`/api/notifications/${id}`, { method: "PATCH" });
+          } catch {
+            // ignore
+          }
+        }}
         onSelectReportFromNotification={(rid) => {
           const rep = reports.find((r) => r.id === rid);
-          if (rep) { setSelectedReport(rep); setCurrentView("COUNSELING_VIEW"); }
+          if (rep) {
+            setSelectedReport(rep);
+            setCurrentView("COUNSELING_VIEW");
+          }
         }}
-        onLogout={() => { setLoggedInUser(null); setCurrentView("PORTAL_HUB"); }}
+        onLogout={async () => {
+          try {
+            await fetch("/api/auth/logout", { method: "POST" });
+          } catch {
+            // ignore
+          }
+          setLoggedInUser(null);
+          setCurrentView("PORTAL_HUB");
+        }}
       />
 
       {/* Toast */}
       {toastMessage && (
         <div className="text-xs font-medium px-4 py-2.5 flex items-center justify-center space-x-2 text-white" style={{ background: "#2d5a3f" }}>
           <CheckCircle className="w-3.5 h-3.5" /><span>{toastMessage}</span>
+        </div>
+      )}
+      {toastError && (
+        <div className="text-xs font-medium px-4 py-2.5 flex items-center justify-center space-x-2 text-white" style={{ background: "#b93a3a" }}>
+          <AlertCircle className="w-3.5 h-3.5" /><span>{toastError}</span>
         </div>
       )}
 
@@ -253,7 +343,7 @@ export default function HomePage() {
               <span className="text-[10px] font-bold uppercase tracking-widest px-2 py-1 rounded" style={{ background: "#e8edf4", color: "#1e3a5f" }}>Report Counseling</span>
             </div>
             <CounselingTable
-              reports={visibleReports}
+              reports={reports}
               userRole={activeRole}
               onOpenNewForm={() => {
                 setEditingReport(null);
@@ -264,10 +354,18 @@ export default function HomePage() {
                 setEditingReport(rep);
                 setCurrentView("COUNSELING_FORM");
               }}
-              onDeleteReport={(reportId) => {
-                setReports((prev) => prev.filter((r) => r.id !== reportId));
-                setToastMessage("Laporan berhasil dihapus.");
-                setTimeout(() => setToastMessage(null), 4000);
+              onDeleteReport={async (reportId) => {
+                try {
+                  const res = await fetch(`/api/reports/${reportId}`, { method: "DELETE" });
+                  if (!res.ok) {
+                    showToast("Gagal menghapus laporan.", true);
+                    return;
+                  }
+                  setReports((prev) => prev.filter((r) => r.id !== reportId));
+                  showToast("Laporan berhasil dihapus.");
+                } catch {
+                  showToast("Gagal terhubung ke server.", true);
+                }
               }}
             />
           </div>
@@ -281,7 +379,7 @@ export default function HomePage() {
             options={dropdownOptions}
             initialData={editingReport}
             onAddNewOption={handleAddNewOption}
-            onAddNewStudent={handleAddNewStudent}
+            onAddNewStudent={handleAddNewStudentLocal}
             onSubmitReport={handleSubmitReport}
             onCancel={() => {
               setEditingReport(null);
@@ -298,22 +396,42 @@ export default function HomePage() {
               <span className="text-[10px] font-bold uppercase tracking-widest px-2 py-1 rounded" style={{ background: "#e8edf4", color: "#1e3a5f" }}>Individual Profiling Record</span>
             </div>
             <IndividualProfilingView
-              students={visibleStudents}
-              reports={visibleReports}
+              students={students}
+              reports={reports}
               userRole={activeRole}
               options={dropdownOptions}
               onAddNewOption={handleAddNewOption}
-              onSaveStudent={(saved, isNew) => {
-                if (isNew) {
-                  handleAddNewStudent(saved);
-                  setToastMessage(`Profil siswa ${saved.fullName} berhasil ditambahkan.`);
-                } else {
-                  setStudents((prev) => prev.map((s) => (s.id === saved.id ? saved : s)));
-                  handleAddNewOption("classes", saved.className);
-                  handleAddNewOption("homeroomTeachers", saved.homeroomTeacher);
-                  setToastMessage(`Profil siswa ${saved.fullName} berhasil diperbarui.`);
+              onSaveStudent={async (saved, isNew) => {
+                try {
+                  const res = await fetch(
+                    isNew ? "/api/students" : `/api/students/${saved.id}`,
+                    {
+                      method: isNew ? "POST" : "PUT",
+                      headers: { "Content-Type": "application/json" },
+                      body: JSON.stringify(saved),
+                    }
+                  );
+                  const json = await res.json();
+                  if (!res.ok) {
+                    showToast(json.error || "Gagal menyimpan profil siswa.", true);
+                    return null;
+                  }
+                  if (isNew) {
+                    setStudents((prev) => [...prev, json.student]);
+                    showToast(`Profil siswa ${json.student.fullName} berhasil ditambahkan.`);
+                  } else {
+                    setStudents((prev) =>
+                      prev.map((s) => (s.id === json.student.id ? json.student : s))
+                    );
+                    showToast(`Profil siswa ${json.student.fullName} berhasil diperbarui.`);
+                  }
+                  handleAddNewOption("classes", json.student.className);
+                  handleAddNewOption("homeroomTeachers", json.student.homeroomTeacher);
+                  return json.student as Student;
+                } catch {
+                  showToast("Gagal terhubung ke server.", true);
+                  return null;
                 }
-                setTimeout(() => setToastMessage(null), 4000);
               }}
               onSelectReport={(rep) => setSelectedReport(rep)}
             />
@@ -332,21 +450,47 @@ export default function HomePage() {
               userRole={activeRole}
               options={dropdownOptions}
               onAddNewOption={handleAddNewOption}
-              onSaveAlumni={(record, isNew) => {
-                if (isNew) {
-                  setAlumni((prev) => [record, ...prev]);
-                  setToastMessage(`Data alumni ${record.fullName} berhasil ditambahkan.`);
-                } else {
-                  setAlumni((prev) => prev.map((a) => (a.id === record.id ? record : a)));
-                  setToastMessage(`Data alumni ${record.fullName} berhasil diperbarui.`);
+              onSaveAlumni={async (record, isNew) => {
+                try {
+                  const res = await fetch(
+                    isNew ? "/api/alumni" : `/api/alumni/${record.id}`,
+                    {
+                      method: isNew ? "POST" : "PUT",
+                      headers: { "Content-Type": "application/json" },
+                      body: JSON.stringify(record),
+                    }
+                  );
+                  const json = await res.json();
+                  if (!res.ok) {
+                    showToast(json.error || "Gagal menyimpan data alumni.", true);
+                    return;
+                  }
+                  if (isNew) {
+                    setAlumni((prev) => [json.alumni, ...prev]);
+                    showToast(`Data alumni ${json.alumni.fullName} berhasil ditambahkan.`);
+                  } else {
+                    setAlumni((prev) =>
+                      prev.map((a) => (a.id === json.alumni.id ? json.alumni : a))
+                    );
+                    showToast(`Data alumni ${json.alumni.fullName} berhasil diperbarui.`);
+                  }
+                  handleAddNewOption("classes", json.alumni.lastClass);
+                } catch {
+                  showToast("Gagal terhubung ke server.", true);
                 }
-                handleAddNewOption("classes", record.lastClass);
-                setTimeout(() => setToastMessage(null), 4000);
               }}
-              onDeleteAlumni={(id) => {
-                setAlumni((prev) => prev.filter((a) => a.id !== id));
-                setToastMessage("Data alumni berhasil dihapus.");
-                setTimeout(() => setToastMessage(null), 4000);
+              onDeleteAlumni={async (id) => {
+                try {
+                  const res = await fetch(`/api/alumni/${id}`, { method: "DELETE" });
+                  if (!res.ok) {
+                    showToast("Gagal menghapus data alumni.", true);
+                    return;
+                  }
+                  setAlumni((prev) => prev.filter((a) => a.id !== id));
+                  showToast("Data alumni berhasil dihapus.");
+                } catch {
+                  showToast("Gagal terhubung ke server.", true);
+                }
               }}
             />
           </div>

@@ -24,7 +24,7 @@ export function Navbar({
 
   const userNotifs = notifications.filter((n) => {
     if (currentUser.role === "WALI_MURID") return n.userId === currentUser.id;
-    if (currentUser.role === "BOD") return n.userId === "user-bod-1" || n.title.includes("Laporan Kasus");
+    if (currentUser.role === "BOD") return n.userId === currentUser.id || n.title.includes("Laporan Kasus");
     return true;
   });
 

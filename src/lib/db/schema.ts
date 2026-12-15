@@ -40,14 +40,10 @@ export const academicYears = pgTable(
 
 export const classes = pgTable("classes", {
   id: uuid("id").defaultRandom().primaryKey(),
-  schoolUnitId: uuid("school_unit_id")
-    .notNull()
-    .references(() => schoolUnits.id),
-  academicYearId: uuid("academic_year_id")
-    .notNull()
-    .references(() => academicYears.id),
-  gradeLevel: varchar("grade_level", { length: 10 }).notNull(),
-  className: varchar("class_name", { length: 50 }).notNull(),
+  schoolUnitId: uuid("school_unit_id").references(() => schoolUnits.id),
+  academicYearId: uuid("academic_year_id").references(() => academicYears.id),
+  gradeLevel: varchar("grade_level", { length: 10 }).default("XII"),
+  className: varchar("class_name", { length: 50 }).notNull().unique(),
   homeroomTeacherName: varchar("homeroom_teacher_name", { length: 150 }),
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow(),
 });
@@ -135,6 +131,13 @@ export const actionTypes = pgTable("action_types", {
 export const homeroomTeachers = pgTable("homeroom_teachers", {
   id: uuid("id").defaultRandom().primaryKey(),
   fullName: varchar("full_name", { length: 150 }).notNull().unique(),
+  createdBy: uuid("created_by").references(() => users.id),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow(),
+});
+
+export const counselingMethods = pgTable("counseling_methods", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  name: varchar("name", { length: 100 }).notNull().unique(),
   createdBy: uuid("created_by").references(() => users.id),
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow(),
 });

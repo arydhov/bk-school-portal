@@ -4,23 +4,15 @@ import React, { useState } from "react";
 import { Mail, Lock, Eye, EyeOff, LogIn, GraduationCap, ShieldCheck } from "lucide-react";
 
 interface LoginPageProps {
-  onLogin: (email: string) => void;
+  onLoginSuccess: (data: any) => void;
 }
 
-export function LoginPage({ onLogin }: LoginPageProps) {
+export function LoginPage({ onLoginSuccess }: LoginPageProps) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
-  const VALID_EMAILS: Record<string, string> = {
-    "javier.bk@sekolah.sch.id": "bk123",
-    "novita.bk@sekolah.sch.id": "bk123",
-    "bod@sekolah.sch.id": "bod123",
-    "ortu.zufan@gmail.com": "ortu123",
-    "ortu.cyrilla@gmail.com": "ortu123",
-  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -33,17 +25,26 @@ export function LoginPage({ onLogin }: LoginPageProps) {
 
     setIsLoading(true);
 
-    // Simulate network delay
-    await new Promise((r) => setTimeout(r, 800));
-
-    const correctPassword = VALID_EMAILS[email.toLowerCase()];
-    if (!correctPassword || correctPassword !== password) {
-      setError("Email atau password salah. Silakan coba lagi.");
+    try {
+      const res = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email: email.trim().toLowerCase(),
+          password,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        setError(json.error || "Email atau password salah. Silakan coba lagi.");
+        setIsLoading(false);
+        return;
+      }
+      onLoginSuccess(json);
+    } catch {
+      setError("Gagal terhubung ke server. Periksa koneksi Anda.");
       setIsLoading(false);
-      return;
     }
-
-    onLogin(email.toLowerCase());
   };
 
   return (

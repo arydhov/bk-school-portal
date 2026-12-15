@@ -24,7 +24,7 @@ interface IndividualProfilingViewProps {
   userRole: UserRole;
   options: DropdownOptions;
   onAddNewOption: (category: keyof DropdownOptions, val: string) => void;
-  onSaveStudent: (student: Student, isNew: boolean) => void;
+  onSaveStudent: (student: Student, isNew: boolean) => Promise<Student | null> | Student | void;
   onSelectReport: (report: CounselingReport) => void;
 }
 
@@ -108,7 +108,7 @@ export function IndividualProfilingView({
     setShowFormModal(true);
   };
 
-  const handleSave = (e: React.FormEvent) => {
+  const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!formName.trim() || !formClass.trim() || !formTeacher.trim()) return;
 
@@ -127,8 +127,12 @@ export function IndividualProfilingView({
       parentPhone: formParentPhone.trim(),
     };
 
-    onSaveStudent(payload, isCreatingNew);
-    setSelectedStudentId(payload.id);
+    const saved = await onSaveStudent(payload, isCreatingNew);
+    if (saved) {
+      setSelectedStudentId(saved.id);
+    } else {
+      setSelectedStudentId(payload.id);
+    }
     setShowFormModal(false);
   };
 
