@@ -1,21 +1,4 @@
-import { db } from "@/lib/db";
-import {
-  schoolUnits,
-  academicYears,
-  classes,
-  users,
-  students,
-  parentStudents,
-  problemAspects,
-  problemIndicators,
-  behaviorItems,
-  actionTypes,
-  homeroomTeachers,
-  counselingMethods,
-  counselingReports,
-  notifications,
-  alumniRecords,
-} from "@/lib/db/schema";
+import { sbInsert, sbSelect } from "@/lib/supabase-rest";
 import { hashPassword } from "@/lib/auth";
 import {
   MOCK_STUDENTS,
@@ -27,274 +10,256 @@ import {
 let seedPromise: Promise<void> | null = null;
 
 async function runSeed() {
-  const existingUsers = await db.select({ id: users.id }).from(users).limit(1);
+  const existingUsers = await sbSelect<{ id: string }>(
+    "users",
+    "select=id&limit=1"
+  );
   if (existingUsers.length > 0) {
     return;
   }
 
-  // 1. Default School Unit & Academic Year
-  const [unit] = await db
-    .insert(schoolUnits)
-    .values({
+  const insertedUnits = await sbInsert<{ id: string }>(
+    "school_units",
+    {
       code: "SMA-MAIN",
       name: "Unit Sekolah Utama",
       address: "Jl. Pendidikan No. 1",
-    })
-    .onConflictDoNothing()
-    .returning();
+    },
+    { onConflict: "code", ignoreDuplicates: true }
+  );
+  const unitId = insertedUnits[0]?.id ?? null;
 
-  if (unit) {
-    await db
-      .insert(academicYears)
-      .values({
-        schoolUnitId: unit.id,
+  if (unitId) {
+    await sbInsert(
+      "academic_years",
+      {
+        school_unit_id: unitId,
         name: "2026/2027",
         semester: "Ganjil",
-        isActive: true,
-      })
-      .onConflictDoNothing();
+        is_active: true,
+      },
+      { ignoreDuplicates: true }
+    );
   }
 
-  // 2. Seed Users
-  const seedUsersData = [
-    {
-      email: "javier.bk@sekolah.sch.id",
-      passwordHash: hashPassword("bk123"),
-      fullName: "Mr. Javier S.Psi",
-      role: "BK",
-      phoneNumber: "081234567890",
-    },
-    {
-      email: "novita.bk@sekolah.sch.id",
-      passwordHash: hashPassword("bk123"),
-      fullName: "Novita Haryani, S.Pd",
-      role: "BK",
-      phoneNumber: "081234567891",
-    },
-    {
-      email: "bod@sekolah.sch.id",
-      passwordHash: hashPassword("bod123"),
-      fullName: "Dr. H. Sulaiman, M.Pd (Pimpinan Yayasan)",
-      role: "BOD",
-      phoneNumber: null,
-    },
-    {
-      email: "ortu.zufan@gmail.com",
-      passwordHash: hashPassword("ortu123"),
-      fullName: "Ibu Rahmawati (Wali Zufan Aji Khairan)",
-      role: "WALI_MURID",
-      phoneNumber: "081987654321",
-    },
-    {
-      email: "ortu.cyrilla@gmail.com",
-      passwordHash: hashPassword("ortu123"),
-      fullName: "Bapak Salsabila (Wali Cyrilla Qanita)",
-      role: "WALI_MURID",
-      phoneNumber: "081987654322",
-    },
-  ];
+  const insertedUsers = await sbInsert<{ id: string; email: string }>(
+    "users",
+    [
+      {
+        email: "javier.bk@sekolah.sch.id",
+        password_hash: hashPassword("bk123"),
+        full_name: "Mr. Javier S.Psi",
+        role: "BK",
+        phone_number: "081234567890",
+      },
+      {
+        email: "novita.bk@sekolah.sch.id",
+        password_hash: hashPassword("bk123"),
+        full_name: "Novita Haryani, S.Pd",
+        role: "BK",
+        phone_number: "081234567891",
+      },
+      {
+        email: "bod@sekolah.sch.id",
+        password_hash: hashPassword("bod123"),
+        full_name: "Dr. H. Sulaiman, M.Pd (Pimpinan Yayasan)",
+        role: "BOD",
+        phone_number: null,
+      },
+      {
+        email: "ortu.zufan@gmail.com",
+        password_hash: hashPassword("ortu123"),
+        full_name: "Ibu Rahmawati (Wali Zufan Aji Khairan)",
+        role: "WALI_MURID",
+        phone_number: "081987654321",
+      },
+      {
+        email: "ortu.cyrilla@gmail.com",
+        password_hash: hashPassword("ortu123"),
+        full_name: "Bapak Salsabila (Wali Cyrilla Qanita)",
+        role: "WALI_MURID",
+        phone_number: "081987654322",
+      },
+    ],
+    { onConflict: "email", ignoreDuplicates: true }
+  );
 
-  const insertedUsers = await db
-    .insert(users)
-    .values(seedUsersData)
-    .onConflictDoNothing()
-    .returning();
-
-  // Another concurrent worker already seeded the database
   if (insertedUsers.length === 0) {
     return;
   }
 
   const userByEmail = new Map(insertedUsers.map((u) => [u.email, u]));
-  const defaultCounselor = userByEmail.get("javier.bk@sekolah.sch.id") || insertedUsers[0];
+  const defaultCounselor =
+    userByEmail.get("javier.bk@sekolah.sch.id") || insertedUsers[0];
   const bodUser = userByEmail.get("bod@sekolah.sch.id");
   const parentZufan = userByEmail.get("ortu.zufan@gmail.com");
   const parentCyrilla = userByEmail.get("ortu.cyrilla@gmail.com");
 
-  // 3. Seed Dropdown Master Data
-  await db
-    .insert(problemAspects)
-    .values(
+  await Promise.all([
+    sbInsert(
+      "problem_aspects",
       INITIAL_DROPDOWN_OPTIONS.aspects.map((name) => ({
         name,
-        createdBy: defaultCounselor?.id,
-      }))
-    )
-    .onConflictDoNothing();
-
-  await db
-    .insert(problemIndicators)
-    .values(
+        created_by: defaultCounselor?.id,
+      })),
+      { onConflict: "name", ignoreDuplicates: true }
+    ),
+    sbInsert(
+      "problem_indicators",
       INITIAL_DROPDOWN_OPTIONS.indicators.map((name) => ({
         name,
-        createdBy: defaultCounselor?.id,
-      }))
-    )
-    .onConflictDoNothing();
-
-  await db
-    .insert(behaviorItems)
-    .values(
+        created_by: defaultCounselor?.id,
+      })),
+      { onConflict: "name", ignoreDuplicates: true }
+    ),
+    sbInsert(
+      "behavior_items",
       INITIAL_DROPDOWN_OPTIONS.behaviorItems.map((name) => ({
         name,
-        createdBy: defaultCounselor?.id,
-      }))
-    )
-    .onConflictDoNothing();
-
-  await db
-    .insert(actionTypes)
-    .values(
+        created_by: defaultCounselor?.id,
+      })),
+      { onConflict: "name", ignoreDuplicates: true }
+    ),
+    sbInsert(
+      "action_types",
       INITIAL_DROPDOWN_OPTIONS.actions.map((name) => ({
         name,
-        createdBy: defaultCounselor?.id,
-      }))
-    )
-    .onConflictDoNothing();
-
-  await db
-    .insert(counselingMethods)
-    .values(
+        created_by: defaultCounselor?.id,
+      })),
+      { onConflict: "name", ignoreDuplicates: true }
+    ),
+    sbInsert(
+      "counseling_methods",
       INITIAL_DROPDOWN_OPTIONS.methods.map((name) => ({
         name,
-        createdBy: defaultCounselor?.id,
-      }))
-    )
-    .onConflictDoNothing();
+        created_by: defaultCounselor?.id,
+      })),
+      { onConflict: "name", ignoreDuplicates: true }
+    ),
+    sbInsert(
+      "homeroom_teachers",
+      INITIAL_DROPDOWN_OPTIONS.homeroomTeachers.map((full_name) => ({
+        full_name,
+        created_by: defaultCounselor?.id,
+      })),
+      { onConflict: "full_name", ignoreDuplicates: true }
+    ),
+    sbInsert(
+      "classes",
+      INITIAL_DROPDOWN_OPTIONS.classes.map((class_name) => ({
+        school_unit_id: unitId,
+        grade_level: class_name.split(" ")[0] || "XII",
+        class_name,
+      })),
+      { onConflict: "class_name", ignoreDuplicates: true }
+    ),
+  ]);
 
-  await db
-    .insert(homeroomTeachers)
-    .values(
-      INITIAL_DROPDOWN_OPTIONS.homeroomTeachers.map((fullName) => ({
-        fullName,
-        createdBy: defaultCounselor?.id,
-      }))
-    )
-    .onConflictDoNothing();
+  const insertedStudents = await sbInsert<{ id: string; nis: string }>(
+    "students",
+    MOCK_STUDENTS.map((s) => ({
+      school_unit_id: unitId,
+      nis: s.nis,
+      full_name: s.fullName,
+      class_name: s.className,
+      homeroom_teacher: s.homeroomTeacher,
+      learning_style: s.learningStyle ?? null,
+      interests: s.interests ?? null,
+      career_goal: s.careerGoal ?? null,
+      personality_notes: s.personalityNotes ?? null,
+      achievements: s.achievements ?? null,
+      parent_phone: s.parentPhone ?? null,
+    })),
+    { onConflict: "nis", ignoreDuplicates: true }
+  );
 
-  await db
-    .insert(classes)
-    .values(
-      INITIAL_DROPDOWN_OPTIONS.classes.map((className) => ({
-        schoolUnitId: unit?.id,
-        gradeLevel: className.split(" ")[0] || "XII",
-        className,
-      }))
-    )
-    .onConflictDoNothing();
-
-  // 4. Seed Students & Parent Relations
-  const insertedStudents = await db
-    .insert(students)
-    .values(
-      MOCK_STUDENTS.map((s) => ({
-        schoolUnitId: unit?.id,
-        nis: s.nis,
-        fullName: s.fullName,
-        className: s.className,
-        homeroomTeacher: s.homeroomTeacher,
-        learningStyle: s.learningStyle,
-        interests: s.interests,
-        careerGoal: s.careerGoal,
-        personalityNotes: s.personalityNotes,
-        achievements: s.achievements,
-        parentPhone: s.parentPhone,
-      }))
-    )
-    .onConflictDoNothing()
-    .returning();
-
-  const studentByMockId = new Map<string, (typeof insertedStudents)[0]>();
+  const studentByMockId = new Map<string, { id: string; nis: string }>();
   for (const s of MOCK_STUDENTS) {
     const match = insertedStudents.find((ins) => ins.nis === s.nis);
     if (match) studentByMockId.set(s.id, match);
   }
 
+  const parentLinks: { parent_user_id: string; student_id: string }[] = [];
   const cyrilla = studentByMockId.get("std-1");
   const zufan = studentByMockId.get("std-3");
-
-  const parentLinks: { parentUserId: string; studentId: string }[] = [];
   if (parentZufan && zufan) {
-    parentLinks.push({ parentUserId: parentZufan.id, studentId: zufan.id });
+    parentLinks.push({ parent_user_id: parentZufan.id, student_id: zufan.id });
   }
   if (parentCyrilla && cyrilla) {
-    parentLinks.push({ parentUserId: parentCyrilla.id, studentId: cyrilla.id });
+    parentLinks.push({ parent_user_id: parentCyrilla.id, student_id: cyrilla.id });
   }
   if (parentLinks.length > 0) {
-    await db.insert(parentStudents).values(parentLinks).onConflictDoNothing();
+    await sbInsert("parent_students", parentLinks, { ignoreDuplicates: true });
   }
 
-  // 5. Seed Initial Counseling Reports
-  const insertedReports = [];
+  const insertedReports: { mockId: string; id: string }[] = [];
   for (const rep of INITIAL_REPORTS) {
     const targetStudent = studentByMockId.get(rep.studentId);
     if (!targetStudent || !defaultCounselor) continue;
 
-    const [createdRep] = await db
-      .insert(counselingReports)
-      .values({
-        reportNumber: rep.reportNumber,
-        counselingDate: rep.counselingDate,
-        studentId: targetStudent.id,
-        counselorId: defaultCounselor.id,
+    const created = await sbInsert<{ id: string }>(
+      "counseling_reports",
+      {
+        report_number: rep.reportNumber,
+        counseling_date: rep.counselingDate,
+        student_id: targetStudent.id,
+        counselor_id: defaultCounselor.id,
         aspect: rep.aspect,
         indicator: rep.indicator,
-        behaviorItem: rep.behaviorItem,
-        problemLevel: rep.problemLevel,
-        counselingMethod: rep.counselingMethod,
-        bapContent: rep.bapContent,
-        counselorAdvice: rep.counselorAdvice,
+        behavior_item: rep.behaviorItem,
+        problem_level: rep.problemLevel,
+        counseling_method: rep.counselingMethod,
+        bap_content: rep.bapContent,
+        counselor_advice: rep.counselorAdvice,
         status: rep.status,
         action: rep.action,
-      })
-      .onConflictDoNothing()
-      .returning();
-
-    if (createdRep) insertedReports.push({ mockId: rep.id, created: createdRep });
+      },
+      { onConflict: "report_number", ignoreDuplicates: true }
+    );
+    if (created[0]) insertedReports.push({ mockId: rep.id, id: created[0].id });
   }
 
-  // 6. Seed Initial Notifications (for report rep-3)
-  const heavyReport = insertedReports.find((r) => r.mockId === "rep-3")?.created;
+  const heavyReport = insertedReports.find((r) => r.mockId === "rep-3");
   if (heavyReport) {
     const notifRows = [];
     if (parentZufan) {
       notifRows.push({
-        userId: parentZufan.id,
-        reportId: heavyReport.id,
+        user_id: parentZufan.id,
+        report_id: heavyReport.id,
         title: "Laporan Konseling Baru: Zufan Aji Khairan",
         message:
           "Guru BK Mr. Javier S.Psi telah mengunggah catatan konseling dengan tindakan 'SURAT PERNYATAAN TINDAKAN'. Klik untuk membaca detail.",
-        isRead: false,
+        is_read: false,
       });
     }
     if (bodUser) {
       notifRows.push({
-        userId: bodUser.id,
-        reportId: heavyReport.id,
+        user_id: bodUser.id,
+        report_id: heavyReport.id,
         title: "Laporan Kasus [BERAT] - Kelas XI F1",
         message:
           "Terdapat penanganan kasus berstatus BERAT pada siswa Zufan Aji Khairan (XI F1). Penanganan: SURAT PERNYATAAN TINDAKAN.",
-        isRead: false,
+        is_read: false,
       });
     }
     if (notifRows.length > 0) {
-      await db.insert(notifications).values(notifRows);
+      await sbInsert("notifications", notifRows);
     }
   }
 
-  // 7. Seed Initial Alumni Records
-  await db.insert(alumniRecords).values(
+  await sbInsert(
+    "alumni_records",
     INITIAL_ALUMNI.map((a) => ({
-      fullName: a.fullName,
-      graduationYear: a.graduationYear,
-      lastClass: a.lastClass,
+      full_name: a.fullName,
+      graduation_year: a.graduationYear,
+      last_class: a.lastClass,
       pathway: a.pathway,
       institution: a.institution,
-      majorOrRole: a.majorOrRole,
+      major_or_role: a.majorOrRole,
       location: a.location,
-      contact: a.contact,
-      notes: a.notes,
-      createdBy: defaultCounselor?.id,
+      contact: a.contact ?? null,
+      notes: a.notes ?? null,
+      created_by: defaultCounselor?.id,
     }))
   );
 }

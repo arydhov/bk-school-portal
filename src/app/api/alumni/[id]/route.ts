@@ -1,8 +1,19 @@
 import { NextResponse } from "next/server";
-import { eq } from "drizzle-orm";
-import { db } from "@/lib/db";
-import { alumniRecords, classes } from "@/lib/db/schema";
+import { sbDelete, sbInsert, sbUpdate } from "@/lib/supabase-rest";
 import { getSessionUser } from "@/lib/auth";
+
+interface DbAlumniRow {
+  id: string;
+  full_name: string;
+  graduation_year: string;
+  last_class: string;
+  pathway: string;
+  institution: string;
+  major_or_role: string;
+  location: string | null;
+  contact: string | null;
+  notes: string | null;
+}
 
 export async function PUT(
   req: Request,
@@ -18,41 +29,46 @@ export async function PUT(
     const body = await req.json();
     const lastClass = String(body.lastClass || "").trim();
     if (lastClass) {
-      await db
-        .insert(classes)
-        .values({ gradeLevel: lastClass.split(" ")[0] || "XII", className: lastClass })
-        .onConflictDoNothing();
+      await sbInsert(
+        "classes",
+        { grade_level: lastClass.split(" ")[0] || "XII", class_name: lastClass },
+        { onConflict: "class_name", ignoreDuplicates: true }
+      );
     }
 
-    const [updated] = await db
-      .update(alumniRecords)
-      .set({
-        fullName: String(body.fullName || "").trim(),
-        graduationYear: String(body.graduationYear || "").trim(),
-        lastClass,
+    const updatedRows = await sbUpdate<DbAlumniRow>(
+      "alumni_records",
+      `id=eq.${encodeURIComponent(id)}`,
+      {
+        full_name: String(body.fullName || "").trim(),
+        graduation_year: String(body.graduationYear || "").trim(),
+        last_class: lastClass,
         pathway: body.pathway,
         institution: String(body.institution || "").trim(),
-        majorOrRole: String(body.majorOrRole || "").trim(),
+        major_or_role: String(body.majorOrRole || "").trim(),
         location: String(body.location || "Indonesia").trim(),
         contact: body.contact || null,
         notes: body.notes || null,
-      })
-      .where(eq(alumniRecords.id, id))
-      .returning();
+      }
+    );
 
+    const updated = updatedRows[0];
     if (!updated) {
-      return NextResponse.json({ error: "Data alumni tidak ditemukan." }, { status: 404 });
+      return NextResponse.json(
+        { error: "Data alumni tidak ditemukan." },
+        { status: 404 }
+      );
     }
 
     return NextResponse.json({
       alumni: {
         id: updated.id,
-        fullName: updated.fullName,
-        graduationYear: updated.graduationYear,
-        lastClass: updated.lastClass,
+        fullName: updated.full_name,
+        graduationYear: updated.graduation_year,
+        lastClass: updated.last_class,
         pathway: updated.pathway,
         institution: updated.institution,
-        majorOrRole: updated.majorOrRole,
+        majorOrRole: updated.major_or_role,
         location: updated.location ?? "Indonesia",
         contact: updated.contact ?? undefined,
         notes: updated.notes ?? undefined,
@@ -60,7 +76,10 @@ export async function PUT(
     });
   } catch (err) {
     console.error("[PUT /api/alumni/[id]]", err);
-    return NextResponse.json({ error: "Gagal memperbarui data alumni." }, { status: 500 });
+    return NextResponse.json(
+      { error: "Gagal memperbarui data alumni." },
+      { status: 500 }
+    );
   }
 }
 
@@ -75,10 +94,13 @@ export async function DELETE(
     }
 
     const { id } = await context.params;
-    await db.delete(alumniRecords).where(eq(alumniRecords.id, id));
+    await sbDelete("alumni_records", `id=eq.${encodeURIComponent(id)}`);
     return NextResponse.json({ ok: true });
   } catch (err) {
     console.error("[DELETE /api/alumni/[id]]", err);
-    return NextResponse.json({ error: "Gagal menghapus data alumni." }, { status: 500 });
+    return NextResponse.json(
+      { error: "Gagal menghapus data alumni." },
+      { status: 500 }
+    );
   }
 }

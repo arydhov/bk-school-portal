@@ -1,17 +1,35 @@
 import { NextResponse } from "next/server";
-import { eq, ilike } from "drizzle-orm";
-import { db } from "@/lib/db";
-import {
-  classes,
-  counselingReports,
-  homeroomTeachers,
-  reportAttachments,
-  students,
-} from "@/lib/db/schema";
+import { sbDelete, sbInsert, sbSelect, sbUpdate } from "@/lib/supabase-rest";
 import { getSessionUser } from "@/lib/auth";
 
 const UUID_REGEX =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+interface DbStudentRow {
+  id: string;
+  nis: string;
+  full_name: string;
+  class_name: string;
+  homeroom_teacher: string;
+}
+
+interface DbReportRow {
+  id: string;
+  report_number: string;
+  counseling_date: string;
+  student_id: string;
+  counselor_id: string;
+  aspect: string;
+  indicator: string;
+  behavior_item: string;
+  problem_level: string;
+  counseling_method: string;
+  bap_content: string;
+  counselor_advice: string;
+  status: string;
+  action: string;
+  created_at: string | null;
+}
 
 export async function PUT(
   req: Request,
@@ -31,136 +49,148 @@ export async function PUT(
 
     await Promise.all([
       className
-        ? db
-            .insert(classes)
-            .values({ gradeLevel: className.split(" ")[0] || "XII", className })
-            .onConflictDoNothing()
+        ? sbInsert(
+            "classes",
+            { grade_level: className.split(" ")[0] || "XII", class_name: className },
+            { onConflict: "class_name", ignoreDuplicates: true }
+          )
         : Promise.resolve(),
       homeroomTeacher
-        ? db
-            .insert(homeroomTeachers)
-            .values({ fullName: homeroomTeacher, createdBy: sessionUser.id })
-            .onConflictDoNothing()
+        ? sbInsert(
+            "homeroom_teachers",
+            { full_name: homeroomTeacher, created_by: sessionUser.id },
+            { onConflict: "full_name", ignoreDuplicates: true }
+          )
         : Promise.resolve(),
     ]);
 
-    let resolvedStudent = null;
+    let resolvedStudent: DbStudentRow | null = null;
     if (body.studentId && UUID_REGEX.test(body.studentId)) {
-      const rows = await db
-        .select()
-        .from(students)
-        .where(eq(students.id, body.studentId))
-        .limit(1);
+      const rows = await sbSelect<DbStudentRow>(
+        "students",
+        `id=eq.${encodeURIComponent(body.studentId)}&select=*&limit=1`
+      );
       resolvedStudent = rows[0] ?? null;
     }
     if (!resolvedStudent && studentName) {
-      const rows = await db
-        .select()
-        .from(students)
-        .where(ilike(students.fullName, studentName))
-        .limit(1);
+      const rows = await sbSelect<DbStudentRow>(
+        "students",
+        `full_name=ilike.${encodeURIComponent(studentName)}&select=*&limit=1`
+      );
       resolvedStudent = rows[0] ?? null;
     }
     let createdNewStudent = false;
     if (!resolvedStudent && studentName) {
-      const [inserted] = await db
-        .insert(students)
-        .values({
-          nis: String(Math.floor(20260000 + Math.random() * 89999)),
-          fullName: studentName,
-          className,
-          homeroomTeacher,
-        })
-        .returning();
-      resolvedStudent = inserted;
+      const inserted = await sbInsert<DbStudentRow>("students", {
+        nis: String(Math.floor(20260000 + Math.random() * 89999)),
+        full_name: studentName,
+        class_name: className,
+        homeroom_teacher: homeroomTeacher,
+      });
+      resolvedStudent = inserted[0];
       createdNewStudent = true;
     }
 
-    const [updated] = await db
-      .update(counselingReports)
-      .set({
-        counselingDate: body.counselingDate,
-        studentId: resolvedStudent?.id,
-        aspect: body.aspect,
-        indicator: body.indicator,
-        behaviorItem: body.behaviorItem,
-        problemLevel: body.problemLevel,
-        counselingMethod: body.counselingMethod,
-        bapContent: body.bapContent,
-        counselorAdvice: body.counselorAdvice,
-        status: body.status,
-        action: body.action,
-        updated_at: new Date(),
-      })
-      .where(eq(counselingReports.id, id))
-      .returning();
-
-    if (!updated) {
-      return NextResponse.json({ error: "Laporan tidak ditemukan." }, { status: 404 });
+    const patch: Record<string, unknown> = {
+      counseling_date: body.counselingDate,
+      aspect: body.aspect,
+      indicator: body.indicator,
+      behavior_item: body.behaviorItem,
+      problem_level: body.problemLevel,
+      counseling_method: body.counselingMethod,
+      bap_content: body.bapContent,
+      counselor_advice: body.counselorAdvice,
+      status: body.status,
+      action: body.action,
+      updated_at: new Date().toISOString(),
+    };
+    if (resolvedStudent?.id) {
+      patch.student_id = resolvedStudent.id;
     }
 
-    // Replace attachments
-    await db.delete(reportAttachments).where(eq(reportAttachments.reportId, id));
-    const photosInput: { name: string; dataUrl: string }[] = Array.isArray(body.evidencePhotos)
+    const updatedRows = await sbUpdate<DbReportRow>(
+      "counseling_reports",
+      `id=eq.${encodeURIComponent(id)}`,
+      patch
+    );
+
+    const updated = updatedRows[0];
+    if (!updated) {
+      return NextResponse.json(
+        { error: "Laporan tidak ditemukan." },
+        { status: 404 }
+      );
+    }
+
+    await sbDelete("report_attachments", `report_id=eq.${encodeURIComponent(id)}`);
+    const photosInput: { name: string; dataUrl: string }[] = Array.isArray(
+      body.evidencePhotos
+    )
       ? body.evidencePhotos
       : [];
     let savedPhotos: { id: string; name: string; dataUrl: string }[] = [];
     if (photosInput.length > 0) {
-      const inserted = await db
-        .insert(reportAttachments)
-        .values(
-          photosInput.map((p, idx) => ({
-            reportId: id,
-            fileName: p.name || `bukti-${idx + 1}.jpg`,
-            r2Key: `inline/${id}/${idx + 1}`,
-            fileUrl: p.dataUrl,
-            uploadedBy: sessionUser.id,
-          }))
-        )
-        .returning();
+      const inserted = await sbInsert<{
+        id: string;
+        file_name: string;
+        file_url: string;
+      }>(
+        "report_attachments",
+        photosInput.map((p, idx) => ({
+          report_id: id,
+          file_name: p.name || `bukti-${idx + 1}.jpg`,
+          r2_key: `inline/${id}/${idx + 1}`,
+          file_url: p.dataUrl,
+          uploaded_by: sessionUser.id,
+        }))
+      );
       savedPhotos = inserted.map((att) => ({
         id: att.id,
-        name: att.fileName,
-        dataUrl: att.fileUrl,
+        name: att.file_name,
+        dataUrl: att.file_url,
       }));
     }
 
     return NextResponse.json({
       report: {
         id: updated.id,
-        reportNumber: updated.reportNumber,
-        counselingDate: updated.counselingDate,
-        studentId: updated.studentId,
-        studentName: resolvedStudent?.fullName || studentName,
-        className: resolvedStudent?.className || className,
-        homeroomTeacher: resolvedStudent?.homeroomTeacher || homeroomTeacher,
-        counselorId: updated.counselorId,
+        reportNumber: updated.report_number,
+        counselingDate: updated.counseling_date,
+        studentId: updated.student_id,
+        studentName: resolvedStudent?.full_name || studentName,
+        className: resolvedStudent?.class_name || className,
+        homeroomTeacher: resolvedStudent?.homeroom_teacher || homeroomTeacher,
+        counselorId: updated.counselor_id,
         counselorName: body.counselorName || sessionUser.fullName,
         aspect: updated.aspect,
         indicator: updated.indicator,
-        behaviorItem: updated.behaviorItem,
-        problemLevel: updated.problemLevel,
-        counselingMethod: updated.counselingMethod,
-        bapContent: updated.bapContent,
-        counselorAdvice: updated.counselorAdvice,
+        behaviorItem: updated.behavior_item,
+        problemLevel: updated.problem_level,
+        counselingMethod: updated.counseling_method,
+        bapContent: updated.bap_content,
+        counselorAdvice: updated.counselor_advice,
         status: updated.status,
         action: updated.action,
         evidencePhotos: savedPhotos,
-        createdAt: updated.createdAt?.toISOString() || new Date().toISOString(),
+        createdAt: updated.created_at || new Date().toISOString(),
       },
-      createdStudent: createdNewStudent && resolvedStudent
-        ? {
-            id: resolvedStudent.id,
-            nis: resolvedStudent.nis,
-            fullName: resolvedStudent.fullName,
-            className: resolvedStudent.className,
-            homeroomTeacher: resolvedStudent.homeroomTeacher,
-          }
-        : null,
+      createdStudent:
+        createdNewStudent && resolvedStudent
+          ? {
+              id: resolvedStudent.id,
+              nis: resolvedStudent.nis,
+              fullName: resolvedStudent.full_name,
+              className: resolvedStudent.class_name,
+              homeroomTeacher: resolvedStudent.homeroom_teacher,
+            }
+          : null,
     });
   } catch (err) {
     console.error("[PUT /api/reports/[id]]", err);
-    return NextResponse.json({ error: "Gagal memperbarui laporan." }, { status: 500 });
+    return NextResponse.json(
+      { error: "Gagal memperbarui laporan." },
+      { status: 500 }
+    );
   }
 }
 
@@ -175,14 +205,16 @@ export async function DELETE(
     }
 
     const { id } = await context.params;
-    await db
-      .update(counselingReports)
-      .set({ deletedAt: new Date() })
-      .where(eq(counselingReports.id, id));
+    await sbUpdate("counseling_reports", `id=eq.${encodeURIComponent(id)}`, {
+      deleted_at: new Date().toISOString(),
+    });
 
     return NextResponse.json({ ok: true });
   } catch (err) {
     console.error("[DELETE /api/reports/[id]]", err);
-    return NextResponse.json({ error: "Gagal menghapus laporan." }, { status: 500 });
+    return NextResponse.json(
+      { error: "Gagal menghapus laporan." },
+      { status: 500 }
+    );
   }
 }

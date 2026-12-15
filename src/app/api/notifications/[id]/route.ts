@@ -1,7 +1,5 @@
 import { NextResponse } from "next/server";
-import { eq } from "drizzle-orm";
-import { db } from "@/lib/db";
-import { notifications } from "@/lib/db/schema";
+import { sbUpdate } from "@/lib/supabase-rest";
 import { getSessionUser } from "@/lib/auth";
 
 export async function PATCH(
@@ -15,14 +13,17 @@ export async function PATCH(
     }
 
     const { id } = await context.params;
-    await db
-      .update(notifications)
-      .set({ isRead: true, readAt: new Date() })
-      .where(eq(notifications.id, id));
+    await sbUpdate("notifications", `id=eq.${encodeURIComponent(id)}`, {
+      is_read: true,
+      read_at: new Date().toISOString(),
+    });
 
     return NextResponse.json({ ok: true });
   } catch (err) {
     console.error("[PATCH /api/notifications/[id]]", err);
-    return NextResponse.json({ error: "Gagal memperbarui notifikasi." }, { status: 500 });
+    return NextResponse.json(
+      { error: "Gagal memperbarui notifikasi." },
+      { status: 500 }
+    );
   }
 }

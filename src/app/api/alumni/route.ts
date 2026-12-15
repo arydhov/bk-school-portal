@@ -1,7 +1,19 @@
 import { NextResponse } from "next/server";
-import { db } from "@/lib/db";
-import { alumniRecords, classes } from "@/lib/db/schema";
+import { sbInsert } from "@/lib/supabase-rest";
 import { getSessionUser } from "@/lib/auth";
+
+interface DbAlumniRow {
+  id: string;
+  full_name: string;
+  graduation_year: string;
+  last_class: string;
+  pathway: string;
+  institution: string;
+  major_or_role: string;
+  location: string | null;
+  contact: string | null;
+  notes: string | null;
+}
 
 export async function POST(req: Request) {
   try {
@@ -13,37 +25,35 @@ export async function POST(req: Request) {
     const body = await req.json();
     const lastClass = String(body.lastClass || "").trim();
     if (lastClass) {
-      await db
-        .insert(classes)
-        .values({ gradeLevel: lastClass.split(" ")[0] || "XII", className: lastClass })
-        .onConflictDoNothing();
+      await sbInsert(
+        "classes",
+        { grade_level: lastClass.split(" ")[0] || "XII", class_name: lastClass },
+        { onConflict: "class_name", ignoreDuplicates: true }
+      );
     }
 
-    const [created] = await db
-      .insert(alumniRecords)
-      .values({
-        fullName: String(body.fullName || "").trim(),
-        graduationYear: String(body.graduationYear || "").trim(),
-        lastClass,
-        pathway: body.pathway,
-        institution: String(body.institution || "").trim(),
-        majorOrRole: String(body.majorOrRole || "").trim(),
-        location: String(body.location || "Indonesia").trim(),
-        contact: body.contact || null,
-        notes: body.notes || null,
-        createdBy: sessionUser.id,
-      })
-      .returning();
+    const [created] = await sbInsert<DbAlumniRow>("alumni_records", {
+      full_name: String(body.fullName || "").trim(),
+      graduation_year: String(body.graduationYear || "").trim(),
+      last_class: lastClass,
+      pathway: body.pathway,
+      institution: String(body.institution || "").trim(),
+      major_or_role: String(body.majorOrRole || "").trim(),
+      location: String(body.location || "Indonesia").trim(),
+      contact: body.contact || null,
+      notes: body.notes || null,
+      created_by: sessionUser.id,
+    });
 
     return NextResponse.json({
       alumni: {
         id: created.id,
-        fullName: created.fullName,
-        graduationYear: created.graduationYear,
-        lastClass: created.lastClass,
+        fullName: created.full_name,
+        graduationYear: created.graduation_year,
+        lastClass: created.last_class,
         pathway: created.pathway,
         institution: created.institution,
-        majorOrRole: created.majorOrRole,
+        majorOrRole: created.major_or_role,
         location: created.location ?? "Indonesia",
         contact: created.contact ?? undefined,
         notes: created.notes ?? undefined,
@@ -51,6 +61,9 @@ export async function POST(req: Request) {
     });
   } catch (err) {
     console.error("[POST /api/alumni]", err);
-    return NextResponse.json({ error: "Gagal menyimpan data alumni." }, { status: 500 });
+    return NextResponse.json(
+      { error: "Gagal menyimpan data alumni." },
+      { status: 500 }
+    );
   }
 }

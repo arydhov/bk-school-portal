@@ -1,21 +1,4 @@
-import { asc, desc, eq, inArray, isNull } from "drizzle-orm";
-import { db } from "@/lib/db";
-import {
-  users,
-  students,
-  parentStudents,
-  problemAspects,
-  problemIndicators,
-  behaviorItems,
-  actionTypes,
-  homeroomTeachers,
-  counselingMethods,
-  classes,
-  counselingReports,
-  reportAttachments,
-  notifications,
-  alumniRecords,
-} from "@/lib/db/schema";
+import { sbSelect } from "@/lib/supabase-rest";
 import type {
   User,
   UserRole,
@@ -29,6 +12,68 @@ import type {
   CaseStatus,
   EvidencePhoto,
 } from "@/types";
+
+interface DbStudent {
+  id: string;
+  nis: string;
+  full_name: string;
+  class_name: string;
+  homeroom_teacher: string;
+  learning_style: string | null;
+  interests: string | null;
+  career_goal: string | null;
+  personality_notes: string | null;
+  achievements: string | null;
+  parent_phone: string | null;
+}
+
+interface DbReport {
+  id: string;
+  report_number: string;
+  counseling_date: string;
+  student_id: string;
+  counselor_id: string;
+  aspect: string;
+  indicator: string;
+  behavior_item: string;
+  problem_level: string;
+  counseling_method: string;
+  bap_content: string;
+  counselor_advice: string;
+  status: string;
+  action: string;
+  created_at: string | null;
+}
+
+interface DbAttachment {
+  id: string;
+  report_id: string;
+  file_name: string;
+  file_url: string;
+}
+
+interface DbNotification {
+  id: string;
+  user_id: string;
+  report_id: string | null;
+  title: string;
+  message: string;
+  is_read: boolean | null;
+  created_at: string | null;
+}
+
+interface DbAlumni {
+  id: string;
+  full_name: string;
+  graduation_year: string;
+  last_class: string;
+  pathway: string;
+  institution: string;
+  major_or_role: string;
+  location: string | null;
+  contact: string | null;
+  notes: string | null;
+}
 
 export async function getPortalDataForUser(currentUser: {
   id: string;
@@ -45,136 +90,150 @@ export async function getPortalDataForUser(currentUser: {
     phoneNumber: currentUser.phoneNumber ?? undefined,
   };
 
-  // Load parent links & all users (names only for counselor mapping)
   const [allUsersRows, parentLinksRows, allStudentsRows] = await Promise.all([
-    db.select({ id: users.id, fullName: users.fullName, role: users.role }).from(users),
-    db.select().from(parentStudents),
-    db.select().from(students).orderBy(asc(students.fullName)),
+    sbSelect<{ id: string; full_name: string; role: string }>(
+      "users",
+      "select=id,full_name,role"
+    ),
+    sbSelect<{ parent_user_id: string; student_id: string }>(
+      "parent_students",
+      "select=parent_user_id,student_id"
+    ),
+    sbSelect<DbStudent>("students", "select=*&order=full_name.asc"),
   ]);
 
   const userMap = new Map(allUsersRows.map((u) => [u.id, u]));
   const parentByStudentId = new Map<string, string>();
   for (const link of parentLinksRows) {
-    parentByStudentId.set(link.studentId, link.parentUserId);
+    parentByStudentId.set(link.student_id, link.parent_user_id);
   }
 
   let mappedStudents: Student[] = allStudentsRows.map((s) => ({
     id: s.id,
     nis: s.nis,
-    fullName: s.fullName,
-    className: s.className,
-    homeroomTeacher: s.homeroomTeacher,
+    fullName: s.full_name,
+    className: s.class_name,
+    homeroomTeacher: s.homeroom_teacher,
     parentId: parentByStudentId.get(s.id),
-    learningStyle: (s.learningStyle as Student["learningStyle"]) ?? undefined,
+    learningStyle: (s.learning_style as Student["learningStyle"]) ?? undefined,
     interests: s.interests ?? undefined,
-    careerGoal: s.careerGoal ?? undefined,
-    personalityNotes: s.personalityNotes ?? undefined,
+    careerGoal: s.career_goal ?? undefined,
+    personalityNotes: s.personality_notes ?? undefined,
     achievements: s.achievements ?? undefined,
-    parentPhone: s.parentPhone ?? undefined,
+    parentPhone: s.parent_phone ?? undefined,
   }));
 
   if (user.role === "WALI_MURID") {
     const allowedIds = new Set(
       parentLinksRows
-        .filter((l) => l.parentUserId === user.id)
-        .map((l) => l.studentId)
+        .filter((l) => l.parent_user_id === user.id)
+        .map((l) => l.student_id)
     );
     mappedStudents = mappedStudents.filter((s) => allowedIds.has(s.id));
   }
 
   const studentMap = new Map(allStudentsRows.map((s) => [s.id, s]));
 
-  // Load active counseling reports
-  const reportRows = await db
-    .select()
-    .from(counselingReports)
-    .where(isNull(counselingReports.deletedAt))
-    .orderBy(desc(counselingReports.counselingDate), desc(counselingReports.createdAt));
+  const reportRows = await sbSelect<DbReport>(
+    "counseling_reports",
+    "deleted_at=is.null&select=*&order=counseling_date.desc,created_at.desc"
+  );
 
   const visibleReportRows =
     user.role === "WALI_MURID"
-      ? reportRows.filter((r) => mappedStudents.some((s) => s.id === r.studentId))
+      ? reportRows.filter((r) => mappedStudents.some((s) => s.id === r.student_id))
       : reportRows;
 
   const reportIds = visibleReportRows.map((r) => r.id);
   const attachmentRows =
     reportIds.length > 0
-      ? await db
-          .select()
-          .from(reportAttachments)
-          .where(inArray(reportAttachments.reportId, reportIds))
+      ? await sbSelect<DbAttachment>(
+          "report_attachments",
+          `report_id=in.(${reportIds.join(",")})&select=id,report_id,file_name,file_url`
+        )
       : [];
 
   const photosByReportId = new Map<string, EvidencePhoto[]>();
   for (const att of attachmentRows) {
-    const arr = photosByReportId.get(att.reportId) ?? [];
+    const arr = photosByReportId.get(att.report_id) ?? [];
     arr.push({
       id: att.id,
-      name: att.fileName,
-      dataUrl: att.fileUrl,
+      name: att.file_name,
+      dataUrl: att.file_url,
     });
-    photosByReportId.set(att.reportId, arr);
+    photosByReportId.set(att.report_id, arr);
   }
 
   const mappedReports: CounselingReport[] = visibleReportRows.map((r) => {
-    const st = studentMap.get(r.studentId);
-    const counselor = userMap.get(r.counselorId);
+    const st = studentMap.get(r.student_id);
+    const counselor = userMap.get(r.counselor_id);
     return {
       id: r.id,
-      reportNumber: r.reportNumber,
-      counselingDate: r.counselingDate,
-      studentId: r.studentId,
-      studentName: st?.fullName ?? "Siswa",
-      className: st?.className ?? "-",
-      homeroomTeacher: st?.homeroomTeacher ?? "-",
-      counselorId: r.counselorId,
-      counselorName: counselor?.fullName ?? "Guru BK",
+      reportNumber: r.report_number,
+      counselingDate: r.counseling_date,
+      studentId: r.student_id,
+      studentName: st?.full_name ?? "Siswa",
+      className: st?.class_name ?? "-",
+      homeroomTeacher: st?.homeroom_teacher ?? "-",
+      counselorId: r.counselor_id,
+      counselorName: counselor?.full_name ?? "Guru BK",
       aspect: r.aspect,
       indicator: r.indicator,
-      behaviorItem: r.behaviorItem,
-      problemLevel: r.problemLevel as ProblemLevel,
-      counselingMethod: r.counselingMethod,
-      bapContent: r.bapContent,
-      counselorAdvice: r.counselorAdvice,
+      behaviorItem: r.behavior_item,
+      problemLevel: r.problem_level as ProblemLevel,
+      counselingMethod: r.counseling_method,
+      bapContent: r.bap_content,
+      counselorAdvice: r.counselor_advice,
       status: r.status as CaseStatus,
       action: r.action,
       evidencePhotos: photosByReportId.get(r.id) ?? [],
-      createdAt: r.createdAt ? r.createdAt.toISOString() : new Date().toISOString(),
+      createdAt: r.created_at || new Date().toISOString(),
     };
   });
 
-  // Load notifications
   const notifRows =
     user.role === "BK"
-      ? await db.select().from(notifications).orderBy(desc(notifications.createdAt))
-      : await db
-          .select()
-          .from(notifications)
-          .where(eq(notifications.userId, user.id))
-          .orderBy(desc(notifications.createdAt));
+      ? await sbSelect<DbNotification>(
+          "notifications",
+          "select=*&order=created_at.desc"
+        )
+      : await sbSelect<DbNotification>(
+          "notifications",
+          `user_id=eq.${encodeURIComponent(user.id)}&select=*&order=created_at.desc`
+        );
 
   const mappedNotifications: AppNotification[] = notifRows.map((n) => ({
     id: n.id,
-    userId: n.userId,
-    reportId: n.reportId ?? "",
+    userId: n.user_id,
+    reportId: n.report_id ?? "",
     title: n.title,
     message: n.message,
-    isRead: n.isRead ?? false,
-    createdAt: n.createdAt ? n.createdAt.toISOString() : new Date().toISOString(),
+    isRead: n.is_read ?? false,
+    createdAt: n.created_at || new Date().toISOString(),
   }));
 
-  // Load dropdown options
-  const [aspectRows, indicatorRows, behaviorRows, actionRows, methodRows, classRows, teacherRows, alumniRows] =
-    await Promise.all([
-      db.select({ name: problemAspects.name }).from(problemAspects).orderBy(asc(problemAspects.name)),
-      db.select({ name: problemIndicators.name }).from(problemIndicators).orderBy(asc(problemIndicators.name)),
-      db.select({ name: behaviorItems.name }).from(behaviorItems).orderBy(asc(behaviorItems.name)),
-      db.select({ name: actionTypes.name }).from(actionTypes).orderBy(asc(actionTypes.name)),
-      db.select({ name: counselingMethods.name }).from(counselingMethods).orderBy(asc(counselingMethods.name)),
-      db.select({ className: classes.className }).from(classes).orderBy(asc(classes.className)),
-      db.select({ fullName: homeroomTeachers.fullName }).from(homeroomTeachers).orderBy(asc(homeroomTeachers.fullName)),
-      db.select().from(alumniRecords).orderBy(desc(alumniRecords.graduationYear), asc(alumniRecords.fullName)),
-    ]);
+  const [
+    aspectRows,
+    indicatorRows,
+    behaviorRows,
+    actionRows,
+    methodRows,
+    classRows,
+    teacherRows,
+    alumniRows,
+  ] = await Promise.all([
+    sbSelect<{ name: string }>("problem_aspects", "select=name&order=name.asc"),
+    sbSelect<{ name: string }>("problem_indicators", "select=name&order=name.asc"),
+    sbSelect<{ name: string }>("behavior_items", "select=name&order=name.asc"),
+    sbSelect<{ name: string }>("action_types", "select=name&order=name.asc"),
+    sbSelect<{ name: string }>("counseling_methods", "select=name&order=name.asc"),
+    sbSelect<{ class_name: string }>("classes", "select=class_name&order=class_name.asc"),
+    sbSelect<{ full_name: string }>("homeroom_teachers", "select=full_name&order=full_name.asc"),
+    sbSelect<DbAlumni>(
+      "alumni_records",
+      "select=*&order=graduation_year.desc,full_name.asc"
+    ),
+  ]);
 
   const dropdownOptions: DropdownOptions = {
     aspects: aspectRows.map((r) => r.name),
@@ -183,18 +242,18 @@ export async function getPortalDataForUser(currentUser: {
     actions: actionRows.map((r) => r.name),
     methods: methodRows.map((r) => r.name),
     statuses: ["MONITORING", "REFERRAL", "CLEAR"],
-    classes: classRows.map((r) => r.className),
-    homeroomTeachers: teacherRows.map((r) => r.fullName),
+    classes: classRows.map((r) => r.class_name),
+    homeroomTeachers: teacherRows.map((r) => r.full_name),
   };
 
   const mappedAlumni: AlumniRecord[] = alumniRows.map((a) => ({
     id: a.id,
-    fullName: a.fullName,
-    graduationYear: a.graduationYear,
-    lastClass: a.lastClass,
+    fullName: a.full_name,
+    graduationYear: a.graduation_year,
+    lastClass: a.last_class,
     pathway: a.pathway as AlumniPathway,
     institution: a.institution,
-    majorOrRole: a.majorOrRole,
+    majorOrRole: a.major_or_role,
     location: a.location ?? "Indonesia",
     contact: a.contact ?? undefined,
     notes: a.notes ?? undefined,
