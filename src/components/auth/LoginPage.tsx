@@ -194,7 +194,7 @@ export function LoginPage({ onLoginSuccess }: LoginPageProps) {
                   placeholder="nama@sekolah.sch.id"
                   required
                   autoFocus
-                  className="sneat-input pl-10 pr-4 py-2.5 text-sm"
+                  className="sneat-input pl-11 pr-4 py-2.5 text-sm"
                 />
               </div>
             </div>
@@ -219,7 +219,7 @@ export function LoginPage({ onLoginSuccess }: LoginPageProps) {
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="············"
                   required
-                  className="sneat-input pl-10 pr-11 py-2.5 text-sm"
+                  className="sneat-input pl-11 pr-11 py-2.5 text-sm"
                 />
                 <button
                   type="button"

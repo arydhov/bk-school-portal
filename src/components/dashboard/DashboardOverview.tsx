@@ -281,8 +281,8 @@ export function DashboardOverview({
       {/* Row 2: Horizontal Bar Analytics (8 cols) + Staff List (4 cols) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Left: Aspek Masalah Breakdown */}
-        <div className="lg:col-span-8 sneat-card p-6 flex flex-col justify-between">
-          <div className="flex items-center justify-between mb-5">
+        <div className="lg:col-span-8 sneat-card p-6 flex flex-col">
+          <div className="flex items-center justify-between mb-6">
             <div>
               <h3 className="text-base font-semibold" style={{ color: "#384551" }}>
                 Aspek Masalah Dominan
@@ -301,7 +301,8 @@ export function DashboardOverview({
             </button>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
+          <div className="flex-1 flex items-center">
+            <div className="w-full grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
             <div className="md:col-span-7 space-y-3.5">
               {aspectStats.length > 0 ? (
                 aspectStats.map((item) => (
@@ -350,6 +351,7 @@ export function DashboardOverview({
                   </div>
                 </div>
               ))}
+            </div>
             </div>
           </div>
         </div>

@@ -46,53 +46,55 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
-.sneat-card {
-  background: var(--card);
-  border-radius: 0.5rem;
-  box-shadow: var(--card-shadow);
-  border: 0;
-}
+@layer components {
+  .sneat-card {
+    background: var(--card);
+    border-radius: 0.5rem;
+    box-shadow: var(--card-shadow);
+    border: 0;
+  }
 
-.sneat-navbar {
-  background: rgba(255, 255, 255, 0.95);
-  backdrop-filter: blur(8px);
-  border-radius: 0.5rem;
-  box-shadow: var(--navbar-shadow);
-}
+  .sneat-navbar {
+    background: rgba(255, 255, 255, 0.95);
+    backdrop-filter: blur(8px);
+    border-radius: 0.5rem;
+    box-shadow: var(--navbar-shadow);
+  }
 
-.sneat-btn-primary {
-  background: var(--primary);
-  color: #ffffff;
-  box-shadow: 0 0.125rem 0.25rem 0 rgba(105, 108, 255, 0.4);
-  transition: all 0.15s ease-in-out;
-}
-.sneat-btn-primary:hover:not(:disabled) {
-  background: var(--primary-hover);
-  box-shadow: 0 0.25rem 0.5rem 0 rgba(105, 108, 255, 0.45);
-  transform: translateY(-1px);
-}
+  .sneat-btn-primary {
+    background: var(--primary);
+    color: #ffffff;
+    box-shadow: 0 0.125rem 0.25rem 0 rgba(105, 108, 255, 0.4);
+    transition: all 0.15s ease-in-out;
+  }
+  .sneat-btn-primary:hover:not(:disabled) {
+    background: var(--primary-hover);
+    box-shadow: 0 0.25rem 0.5rem 0 rgba(105, 108, 255, 0.45);
+    transform: translateY(-1px);
+  }
 
-.sneat-input {
-  width: 100%;
-  background: #ffffff;
-  border: 1px solid #d9dee3;
-  border-radius: 0.375rem;
-  color: var(--heading);
-  transition: border-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out;
-  outline: none;
-}
-.sneat-input:focus {
-  border-color: var(--primary);
-  box-shadow: 0 0 0 0.2rem rgba(105, 108, 255, 0.15);
-}
+  .sneat-input {
+    width: 100%;
+    background: #ffffff;
+    border: 1px solid #d9dee3;
+    border-radius: 0.375rem;
+    color: var(--heading);
+    transition: border-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out;
+    outline: none;
+  }
+  .sneat-input:focus {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 0.2rem rgba(105, 108, 255, 0.15);
+  }
 
-/* Sneat Soft Label Badges */
-.bg-label-primary { background-color: #e7e7ff; color: #696cff; }
-.bg-label-info { background-color: #d7f5fc; color: #03a9d4; }
-.bg-label-success { background-color: #e8fadf; color: #52a822; }
-.bg-label-warning { background-color: #fff2d6; color: #c98600; }
-.bg-label-danger { background-color: #ffe0db; color: #ff3e1d; }
-.bg-label-secondary { background-color: #ebeef0; color: #697a8d; }
+  /* Sneat Soft Label Badges */
+  .bg-label-primary { background-color: #e7e7ff; color: #696cff; }
+  .bg-label-info { background-color: #d7f5fc; color: #03a9d4; }
+  .bg-label-success { background-color: #e8fadf; color: #52a822; }
+  .bg-label-warning { background-color: #fff2d6; color: #c98600; }
+  .bg-label-danger { background-color: #ffe0db; color: #ff3e1d; }
+  .bg-label-secondary { background-color: #ebeef0; color: #697a8d; }
+}
 
 /* Scrollbar */
 ::-webkit-scrollbar { width: 6px; height: 6px; }
