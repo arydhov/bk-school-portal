@@ -282,7 +282,7 @@ export function DashboardOverview({
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Left: Aspek Masalah Breakdown */}
         <div className="lg:col-span-8 sneat-card p-6 flex flex-col">
-          <div className="flex items-center justify-between mb-6">
+          <div className="flex items-center justify-between gap-3 mb-6">
             <div>
               <h3 className="text-base font-semibold" style={{ color: "#384551" }}>
                 Aspek Masalah Dominan
@@ -294,7 +294,7 @@ export function DashboardOverview({
             <button
               type="button"
               onClick={onNavigateCounseling}
-              className="text-xs font-semibold hover:underline"
+              className="text-xs font-semibold hover:underline whitespace-nowrap shrink-0"
               style={{ color: "#696cff" }}
             >
               Lihat Jurnal →
@@ -507,7 +507,7 @@ export function DashboardOverview({
         </div>
 
         {/* Card 3: Sebaran Alumni (Assignment Progress radial rings style) */}
-        <div className="sneat-card p-6 flex flex-col justify-between">
+        <div className="md:col-span-2 lg:col-span-1 sneat-card p-6 flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between mb-4">
               <h3 className="text-base font-semibold" style={{ color: "#384551" }}>
@@ -516,7 +516,7 @@ export function DashboardOverview({
               <Award className="w-4 h-4" style={{ color: "#a1acb8" }} />
             </div>
 
-            <div className="space-y-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-4">
               {pathwayStats.map((pw) => {
                 const r = 18;
                 const c = 2 * Math.PI * r;
@@ -578,7 +578,7 @@ export function DashboardOverview({
 
       {/* Row 4: Recent Reports DataTable Preview (Course you are taking style) */}
       <div className="sneat-card overflow-hidden">
-        <div className="px-6 py-4 border-b border-[#eceef1] flex items-center justify-between">
+        <div className="px-4 sm:px-6 py-4 border-b border-[#eceef1] flex items-center justify-between gap-3">
           <div>
             <h3 className="text-base font-semibold" style={{ color: "#384551" }}>
               Laporan Konseling Terbaru
@@ -587,28 +587,99 @@ export function DashboardOverview({
           <button
             type="button"
             onClick={onNavigateCounseling}
-            className="text-xs font-semibold px-3 py-1.5 rounded bg-label-primary hover:opacity-90 transition-opacity"
+            className="text-xs font-semibold px-3 py-1.5 rounded bg-label-primary hover:opacity-90 transition-opacity whitespace-nowrap shrink-0"
           >
             Semua Laporan ({totalReports})
           </button>
         </div>
-        <div className="overflow-x-auto">
+
+        {/* Mobile Cards (< md) */}
+        <div className="md:hidden divide-y divide-[#eceef1]">
+          {reports.slice(0, 5).map((r) => {
+            const levelBadge =
+              r.problemLevel === "BERAT"
+                ? "bg-label-danger"
+                : r.problemLevel === "SEDANG"
+                  ? "bg-label-warning"
+                  : "bg-label-success";
+            const statusBadge =
+              r.status === "CLEAR"
+                ? "bg-label-success"
+                : r.status === "REFERRAL"
+                  ? "bg-label-danger"
+                  : "bg-label-warning";
+            return (
+              <button
+                key={r.id}
+                type="button"
+                onClick={() => onSelectReport(r)}
+                className="w-full text-left p-4 hover:bg-[#f5f5f9]/70 transition-colors space-y-2.5 block"
+              >
+                <div className="flex items-start justify-between gap-2.5">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <div className="w-8 h-8 rounded-md bg-label-primary flex items-center justify-center text-xs font-bold shrink-0">
+                      {r.studentName.charAt(0).toUpperCase()}
+                    </div>
+                    <div className="min-w-0">
+                      <p className="font-semibold text-sm truncate" style={{ color: "#384551" }}>
+                        {r.studentName}
+                      </p>
+                      <p className="text-xs truncate" style={{ color: "#a1acb8" }}>
+                        {r.className} &middot; {r.counselingDate}
+                      </p>
+                    </div>
+                  </div>
+                  <span className={`text-[11px] font-semibold px-2 py-0.5 rounded shrink-0 ${levelBadge}`}>
+                    {r.problemLevel}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between gap-2 text-xs">
+                  <div className="min-w-0">
+                    <span className="font-semibold" style={{ color: "#696cff" }}>
+                      {r.aspect}
+                    </span>
+                    <span className="mx-1" style={{ color: "#a1acb8" }}>&middot;</span>
+                    <span className="truncate" style={{ color: "#697a8d" }}>
+                      {r.indicator}
+                    </span>
+                  </div>
+                </div>
+                <div className="flex items-center justify-between gap-2 pt-0.5">
+                  <span className="text-xs font-medium truncate" style={{ color: "#384551" }}>
+                    {r.action}
+                  </span>
+                  <span className={`text-[10px] font-semibold px-2 py-0.5 rounded shrink-0 ${statusBadge}`}>
+                    {r.status}
+                  </span>
+                </div>
+              </button>
+            );
+          })}
+          {reports.length === 0 && (
+            <div className="px-4 py-8 text-center text-xs" style={{ color: "#a1acb8" }}>
+              Belum ada laporan konseling.
+            </div>
+          )}
+        </div>
+
+        {/* Desktop & Tablet Table (>= md) */}
+        <div className="hidden md:block overflow-x-auto">
           <table className="w-full text-left text-sm">
             <thead>
               <tr className="border-b border-[#eceef1]">
-                <th className="px-6 py-3 text-[11px] font-semibold uppercase tracking-wider" style={{ color: "#566a7f" }}>
+                <th className="px-4 lg:px-6 py-3 text-[11px] font-semibold uppercase tracking-wider" style={{ color: "#566a7f" }}>
                   Siswa
                 </th>
-                <th className="px-6 py-3 text-[11px] font-semibold uppercase tracking-wider" style={{ color: "#566a7f" }}>
+                <th className="hidden lg:table-cell px-4 lg:px-6 py-3 text-[11px] font-semibold uppercase tracking-wider" style={{ color: "#566a7f" }}>
                   Tanggal
                 </th>
-                <th className="px-6 py-3 text-[11px] font-semibold uppercase tracking-wider" style={{ color: "#566a7f" }}>
+                <th className="px-4 lg:px-6 py-3 text-[11px] font-semibold uppercase tracking-wider" style={{ color: "#566a7f" }}>
                   Aspek &amp; Indikator
                 </th>
-                <th className="px-6 py-3 text-[11px] font-semibold uppercase tracking-wider" style={{ color: "#566a7f" }}>
+                <th className="px-4 lg:px-6 py-3 text-[11px] font-semibold uppercase tracking-wider" style={{ color: "#566a7f" }}>
                   Level
                 </th>
-                <th className="px-6 py-3 text-[11px] font-semibold uppercase tracking-wider" style={{ color: "#566a7f" }}>
+                <th className="px-4 lg:px-6 py-3 text-[11px] font-semibold uppercase tracking-wider whitespace-nowrap" style={{ color: "#566a7f" }}>
                   Status / Tindakan
                 </th>
               </tr>
@@ -627,25 +698,26 @@ export function DashboardOverview({
                     onClick={() => onSelectReport(r)}
                     className="cursor-pointer hover:bg-[#f5f5f9]/70 transition-colors"
                   >
-                    <td className="px-6 py-3.5">
+                    <td className="px-4 lg:px-6 py-3.5">
                       <div className="flex items-center space-x-3">
                         <div className="w-8 h-8 rounded-md bg-label-primary flex items-center justify-center text-xs font-bold shrink-0">
                           {r.studentName.charAt(0).toUpperCase()}
                         </div>
-                        <div>
+                        <div className="min-w-0">
                           <p className="font-semibold text-sm" style={{ color: "#384551" }}>
                             {r.studentName}
                           </p>
                           <p className="text-xs" style={{ color: "#a1acb8" }}>
                             {r.className} &middot; {r.counselorName}
+                            <span className="lg:hidden"> &middot; {r.counselingDate}</span>
                           </p>
                         </div>
                       </div>
                     </td>
-                    <td className="px-6 py-3.5 text-xs whitespace-nowrap" style={{ color: "#697a8d" }}>
+                    <td className="hidden lg:table-cell px-4 lg:px-6 py-3.5 text-xs whitespace-nowrap" style={{ color: "#697a8d" }}>
                       {r.counselingDate}
                     </td>
-                    <td className="px-6 py-3.5 max-w-[240px]">
+                    <td className="px-4 lg:px-6 py-3.5 max-w-[180px] lg:max-w-[240px]">
                       <p className="text-xs font-semibold" style={{ color: "#696cff" }}>
                         {r.aspect}
                       </p>
@@ -653,12 +725,12 @@ export function DashboardOverview({
                         {r.indicator}
                       </p>
                     </td>
-                    <td className="px-6 py-3.5 whitespace-nowrap">
+                    <td className="px-4 lg:px-6 py-3.5 whitespace-nowrap">
                       <span className={`text-[11px] font-semibold px-2 py-0.5 rounded ${levelBadge}`}>
                         {r.problemLevel}
                       </span>
                     </td>
-                    <td className="px-6 py-3.5">
+                    <td className="px-4 lg:px-6 py-3.5">
                       <p className="text-xs font-semibold" style={{ color: "#384551" }}>
                         {r.action}
                       </p>
