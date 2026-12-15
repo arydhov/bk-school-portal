@@ -12,6 +12,7 @@ import { CounselingForm } from "@/components/counseling/CounselingForm";
 import { DetailModal } from "@/components/counseling/DetailModal";
 import { IndividualProfilingView } from "@/components/profiling/IndividualProfilingView";
 import { AlumniDatabaseView } from "@/components/alumni/AlumniDatabaseView";
+import { CounselingAnalyticsView } from "@/components/analytics/CounselingAnalyticsView";
 import { CheckCircle, AlertCircle } from "lucide-react";
 
 interface PortalDataPayload {
@@ -264,13 +265,14 @@ export default function HomePage() {
 
       {/* Right Main Area */}
       <div
-        className={`flex-1 flex flex-col min-w-0 transition-all duration-200 ${
+        className={`flex-1 flex flex-col min-w-0 transition-all duration-200 print:!pl-0 ${
           sidebarCollapsed ? "lg:pl-[78px]" : "lg:pl-[260px]"
         }`}
       >
         <div className="max-w-[1440px] w-full mx-auto px-4 sm:px-6 pt-3 pb-8 flex-1 flex flex-col">
           {/* Floating Detached Navbar */}
-          <Navbar
+          <div className="print:hidden">
+            <Navbar
             currentUser={loggedInUser}
             notifications={notifications}
             searchQuery={globalSearch}
@@ -293,6 +295,7 @@ export default function HomePage() {
             }}
             onLogout={handleLogout}
           />
+          </div>
 
           {/* Floating Toast Feedback */}
           {toastMessage && (
@@ -317,6 +320,7 @@ export default function HomePage() {
                 reports={searchedReports}
                 alumni={searchedAlumni}
                 onNavigateCounseling={() => setCurrentView("COUNSELING_VIEW")}
+                onNavigateRecap={() => setCurrentView("COUNSELING_RECAP")}
                 onNavigateNewReport={() => {
                   setEditingReport(null);
                   setCurrentView("COUNSELING_FORM");
@@ -324,6 +328,13 @@ export default function HomePage() {
                 onNavigateProfiling={() => setCurrentView("PROFILING_VIEW")}
                 onNavigateAlumni={() => setCurrentView("ALUMNI_VIEW")}
                 onSelectReport={(rep) => setSelectedReport(rep)}
+              />
+            )}
+
+            {currentView === "COUNSELING_RECAP" && activeRole !== "WALI_MURID" && (
+              <CounselingAnalyticsView
+                reports={searchedReports}
+                students={students}
               />
             )}
 
@@ -474,7 +485,7 @@ export default function HomePage() {
           </main>
 
           {/* Compact Sneat Footer */}
-          <footer className="pt-8 pb-2 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs" style={{ color: "#a1acb8" }}>
+          <footer className="pt-8 pb-2 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs print:hidden" style={{ color: "#a1acb8" }}>
             <span>&copy; 2026 BK-Connect &middot; School Counseling Information System</span>
             <span>Powered by Supabase &amp; Cloudflare Workers</span>
           </footer>

@@ -12,6 +12,7 @@ interface DbStudentRow {
   full_name: string;
   class_name: string;
   homeroom_teacher: string;
+  metadata?: { programType?: "FULLDAY" | "BOARDING" } | null;
 }
 
 interface DbReportRow {
@@ -29,6 +30,7 @@ interface DbReportRow {
   counselor_advice: string;
   status: string;
   action: string;
+  metadata?: { programType?: "FULLDAY" | "BOARDING" } | null;
   created_at: string | null;
 }
 
@@ -47,6 +49,7 @@ export async function PUT(
       studentId?: string;
       studentName?: string;
       className?: string;
+      programType?: "FULLDAY" | "BOARDING";
       homeroomTeacher?: string;
       counselorName?: string;
       counselingDate?: string;
@@ -104,10 +107,16 @@ export async function PUT(
         full_name: studentName,
         class_name: className,
         homeroom_teacher: homeroomTeacher,
+        metadata: { programType: body.programType === "BOARDING" ? "BOARDING" : "FULLDAY" },
       });
       resolvedStudent = inserted[0];
       createdNewStudent = true;
     }
+
+    const programType =
+      body.programType === "BOARDING" || body.programType === "FULLDAY"
+        ? body.programType
+        : resolvedStudent?.metadata?.programType || "FULLDAY";
 
     const patch: Record<string, unknown> = {
       counseling_date: body.counselingDate,
@@ -120,6 +129,7 @@ export async function PUT(
       counselor_advice: body.counselorAdvice,
       status: body.status,
       action: body.action,
+      metadata: { programType },
       updated_at: new Date().toISOString(),
     };
     if (resolvedStudent?.id) {
@@ -208,6 +218,7 @@ export async function PUT(
         studentId: updated.student_id,
         studentName: resolvedStudent?.full_name || studentName,
         className: resolvedStudent?.class_name || className,
+        programType: updated.metadata?.programType || programType,
         homeroomTeacher: resolvedStudent?.homeroom_teacher || homeroomTeacher,
         counselorId: updated.counselor_id,
         counselorName: body.counselorName || sessionUser.fullName,
@@ -230,6 +241,7 @@ export async function PUT(
               nis: resolvedStudent.nis,
               fullName: resolvedStudent.full_name,
               className: resolvedStudent.class_name,
+              programType: resolvedStudent.metadata?.programType || programType,
               homeroomTeacher: resolvedStudent.homeroom_teacher,
             }
           : null,

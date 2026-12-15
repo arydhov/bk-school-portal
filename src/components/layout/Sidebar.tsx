@@ -12,11 +12,13 @@ import {
   ChevronRight,
   LogOut,
   X,
+  BarChart3,
 } from "lucide-react";
 
 export type AppView =
   | "DASHBOARD"
   | "COUNSELING_VIEW"
+  | "COUNSELING_RECAP"
   | "COUNSELING_FORM"
   | "PROFILING_VIEW"
   | "ALUMNI_VIEW";
@@ -55,6 +57,7 @@ export function Sidebar({
     icon: React.ComponentType<{ className?: string }>;
     badge?: number;
     bkOnly?: boolean;
+    hideForParent?: boolean;
   }[] = [
     { id: "DASHBOARD", label: "Dashboard", icon: LayoutDashboard },
     {
@@ -62,6 +65,12 @@ export function Sidebar({
       label: "Report Counseling",
       icon: ClipboardList,
       badge: monitoringCount > 0 ? monitoringCount : undefined,
+    },
+    {
+      id: "COUNSELING_RECAP",
+      label: "Rekap & Grafik BK",
+      icon: BarChart3,
+      hideForParent: true,
     },
     {
       id: "COUNSELING_FORM",
@@ -73,20 +82,22 @@ export function Sidebar({
     { id: "ALUMNI_VIEW", label: "Database Alumni", icon: GraduationCap },
   ];
 
-  const visibleItems = navItems.filter((item) => !item.bkOnly || userRole === "BK");
+  const visibleItems = navItems.filter(
+    (item) => (!item.bkOnly || userRole === "BK") && (!item.hideForParent || userRole !== "WALI_MURID")
+  );
 
   return (
     <>
       {/* Mobile Backdrop */}
       {isMobileOpen && (
         <div
-          className="fixed inset-0 z-40 bg-black/30 lg:hidden"
+          className="fixed inset-0 z-40 bg-black/30 lg:hidden print:hidden"
           onClick={onCloseMobile}
         />
       )}
 
       <aside
-        className={`fixed top-0 left-0 z-50 h-screen bg-white flex flex-col transition-all duration-200 select-none ${
+        className={`fixed top-0 left-0 z-50 h-screen bg-white flex flex-col transition-all duration-200 select-none print:hidden ${
           isMobileOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"
         } ${isCollapsed ? "lg:w-[78px]" : "w-[260px]"}`}
         style={{ boxShadow: "0 2px 12px 0 rgba(67, 89, 113, 0.1)" }}

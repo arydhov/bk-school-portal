@@ -6,6 +6,14 @@ import {
   DropdownOptions,
   AlumniRecord,
 } from "@/types";
+import {
+  OFFICIAL_ASPECTS,
+  OFFICIAL_INDICATORS,
+  OFFICIAL_CLASSES,
+  OFFICIAL_HOMEROOM_TEACHERS,
+  OFFICIAL_ACTIONS,
+  OFFICIAL_METHODS,
+} from "@/lib/taxonomy";
 
 export const MOCK_USERS: User[] = [
   {
@@ -171,42 +179,19 @@ export const INITIAL_ALUMNI: AlumniRecord[] = [
   },
 ];
 
+const ALL_OFFICIAL_ITEMS = Array.from(
+  new Set(OFFICIAL_INDICATORS.flatMap((ind) => ind.defaultItems))
+);
+
 export const INITIAL_DROPDOWN_OPTIONS: DropdownOptions = {
-  aspects: ["KARIR", "PRIBADI", "SOSIAL", "BELAJAR"],
-  indicators: [
-    "BULLYING & RASIS ( BR )",
-    "CAREER PATHWAYS ( CP )",
-    "SEXUAL BEHAVIOR ( SB )",
-    "UNDICIPLINE ( UD )",
-  ],
-  behaviorItems: [
-    "Pemilihan Kelanjutan Karir",
-    "Informasi Jalur Masuk PTN",
-    "Informasi TKA",
-    "Konflik Sosial/Berkelahi",
-    "Praduga kedapatan/melakukan tindakan asusila",
-    "Terlambat datang kesekolah",
-  ],
-  actions: [
-    "CLEAR",
-    "NASIHAT",
-    "SURAT PERNYATAAN TINDAKAN",
-    "SP 1",
-    "SP 2",
-    "SP 3",
-    "PEMANGGILAN ORANG TUA",
-  ],
-  methods: ["INDIVIDUAL", "CLASSICAL", "PARENTING", "HOME VISIT"],
-  statuses: ["MONITORING", "REFERRAL", "CLEAR"],
-  classes: ["X F1", "X F2", "X F3", "XI F1", "XI F2", "XI F3", "XII F1", "XII F2", "XII F3"],
-  homeroomTeachers: [
-    "Muhammad Ardiansyah S.Pd. Gr.",
-    "Derisma, S.Pd. Gr.",
-    "Desi Nurhaddiyanti, S.Pd. Gr.",
-    "Rina Kartika, S.Pd.",
-    "Ahmad Fauzi, M.Pd.",
-    "Siti Nurhaliza, S.Pd. Gr.",
-  ],
+  aspects: [...OFFICIAL_ASPECTS],
+  indicators: OFFICIAL_INDICATORS.map((ind) => ind.label),
+  behaviorItems: ALL_OFFICIAL_ITEMS,
+  actions: [...OFFICIAL_ACTIONS],
+  methods: [...OFFICIAL_METHODS],
+  statuses: ["MONITORING", "CASE CLOSED", "REFERRAL"],
+  classes: [...OFFICIAL_CLASSES],
+  homeroomTeachers: [...OFFICIAL_HOMEROOM_TEACHERS],
 };
 
 export const INITIAL_REPORTS: CounselingReport[] = [

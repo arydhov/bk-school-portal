@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import { CounselingReport, UserRole } from "@/types";
+import { normalizeStatusLabel } from "@/lib/taxonomy";
 import { Search, Plus, Eye, Calendar, Pencil, Trash2, Image as ImageIcon } from "lucide-react";
 
 interface CounselingTableProps {
@@ -37,19 +38,26 @@ export function CounselingTable({
       r.indicator.toLowerCase().includes(searchTerm.toLowerCase()) ||
       r.bapContent.toLowerCase().includes(searchTerm.toLowerCase());
     const matchLevel = levelFilter === "ALL" || r.problemLevel === levelFilter;
-    const matchStatus = statusFilter === "ALL" || r.status === statusFilter;
+    const normStatus = normalizeStatusLabel(r.status);
+    const matchStatus =
+      statusFilter === "ALL" ||
+      r.status === statusFilter ||
+      normStatus === statusFilter;
     const matchClass = classFilter === "ALL" || r.className === classFilter;
     return matchSearch && matchLevel && matchStatus && matchClass;
   });
 
   const totalCases = reports.length;
-  const criticalCases = reports.filter((r) => r.problemLevel === "BERAT").length;
+  const criticalCases = reports.filter(
+    (r) => r.problemLevel === "BERAT" || r.problemLevel === "KHUSUS"
+  ).length;
   const monitoringCases = reports.filter((r) => r.status === "MONITORING").length;
 
   const levelBadgeClass: Record<string, string> = {
     RINGAN: "bg-label-success",
     SEDANG: "bg-label-warning",
     BERAT: "bg-label-danger",
+    KHUSUS: "bg-label-primary",
   };
 
   const handleRowClick = (reportId: string) => {
@@ -217,6 +225,7 @@ export function CounselingTable({
               <option value="RINGAN">Ringan</option>
               <option value="SEDANG">Sedang</option>
               <option value="BERAT">Berat</option>
+              <option value="KHUSUS">Khusus</option>
             </select>
             <select
               value={statusFilter}
@@ -225,8 +234,8 @@ export function CounselingTable({
             >
               <option value="ALL">Semua Status</option>
               <option value="MONITORING">Monitoring</option>
+              <option value="CASE CLOSED">Case Closed</option>
               <option value="REFERRAL">Referral</option>
-              <option value="CLEAR">Clear</option>
             </select>
             {uniqueClasses.length > 0 && (
               <select

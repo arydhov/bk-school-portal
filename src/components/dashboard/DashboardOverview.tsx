@@ -1,7 +1,20 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { User, Student, CounselingReport, AlumniRecord } from "@/types";
+import {
+  formatMonthLabel,
+  getMonthKey,
+  normalizeLevelLabel,
+  normalizeStatusLabel,
+  resolveReportProgramType,
+} from "@/lib/taxonomy";
+import {
+  buildMultiSeriesLineOption,
+  buildPieOption,
+  countByKey,
+} from "@/lib/chart-builders";
+import { ChartCard } from "@/components/charts/EChartCanvas";
 import {
   ClipboardList,
   Users,
@@ -14,6 +27,7 @@ import {
   BookOpen,
   ShieldCheck,
   Award,
+  BarChart3,
 } from "lucide-react";
 
 interface DashboardOverviewProps {
@@ -22,6 +36,7 @@ interface DashboardOverviewProps {
   reports: CounselingReport[];
   alumni: AlumniRecord[];
   onNavigateCounseling: () => void;
+  onNavigateRecap?: () => void;
   onNavigateNewReport: () => void;
   onNavigateProfiling: () => void;
   onNavigateAlumni: () => void;
@@ -34,16 +49,74 @@ export function DashboardOverview({
   reports,
   alumni,
   onNavigateCounseling,
+  onNavigateRecap,
   onNavigateNewReport,
   onNavigateProfiling,
   onNavigateAlumni,
   onSelectReport,
 }: DashboardOverviewProps) {
+  const [isMobile, setIsMobile] = useState(false);
+  const [piePreviewMode, setPiePreviewMode] = useState<"LEVEL" | "PROGRAM">("LEVEL");
+
+  useEffect(() => {
+    const check = () => setIsMobile(window.innerWidth < 640);
+    check();
+    window.addEventListener("resize", check);
+    return () => window.removeEventListener("resize", check);
+  }, []);
+
   const totalReports = reports.length;
-  const monitoringCount = reports.filter((r) => r.status === "MONITORING").length;
-  const clearCount = reports.filter((r) => r.status === "CLEAR").length;
-  const referralCount = reports.filter((r) => r.status === "REFERRAL").length;
-  const heavyCount = reports.filter((r) => r.problemLevel === "BERAT").length;
+  const monitoringCount = reports.filter(
+    (r) => normalizeStatusLabel(r.status) === "MONITORING"
+  ).length;
+  const clearCount = reports.filter(
+    (r) => normalizeStatusLabel(r.status) === "CASE CLOSED"
+  ).length;
+  const referralCount = reports.filter(
+    (r) => normalizeStatusLabel(r.status) === "REFERRAL"
+  ).length;
+  const heavyCount = reports.filter((r) => {
+    const lvl = normalizeLevelLabel(r.problemLevel);
+    return lvl === "BERAT" || lvl === "KHUSUS";
+  }).length;
+
+  const studentsById = useMemo(
+    () => new Map(students.map((s) => [s.id, s])),
+    [students]
+  );
+
+  const monthlyTrend = useMemo(() => {
+    const keys = Array.from(
+      new Set(reports.map((r) => getMonthKey(r.counselingDate)).filter(Boolean))
+    ).sort();
+    return {
+      labels: keys.map((k) => formatMonthLabel(k, true)),
+      totals: keys.map((k) => reports.filter((r) => getMonthKey(r.counselingDate) === k).length),
+      closed: keys.map(
+        (k) =>
+          reports.filter(
+            (r) =>
+              getMonthKey(r.counselingDate) === k &&
+              normalizeStatusLabel(r.status) === "CASE CLOSED"
+          ).length
+      ),
+    };
+  }, [reports]);
+
+  const previewPieData = useMemo(() => {
+    if (piePreviewMode === "PROGRAM") {
+      return countByKey(reports, (r) => resolveReportProgramType(r, studentsById), {
+        FULLDAY: "#4285F4",
+        BOARDING: "#EA4335",
+      });
+    }
+    return countByKey(reports, (r) => normalizeLevelLabel(r.problemLevel), {
+      RINGAN: "#4285F4",
+      SEDANG: "#FBBC04",
+      BERAT: "#EA4335",
+      KHUSUS: "#AB47BC",
+    });
+  }, [piePreviewMode, reports, studentsById]);
 
   // Aspect distribution for horizontal bar chart (Sneat "Topic you are interested in" style)
   const aspectPalette = ["#696cff", "#03c3ec", "#71dd37", "#ffab00", "#ff3e1d", "#8592a3"];
@@ -216,7 +289,7 @@ export function DashboardOverview({
                 {monitoringCount} Monitoring
               </p>
               <span className="inline-block mt-1 text-[11px] font-semibold px-2 py-0.5 rounded bg-label-success">
-                {clearCount} Kasus Clear
+                {clearCount} Case Closed
               </span>
             </div>
           </div>
@@ -293,11 +366,13 @@ export function DashboardOverview({
             </div>
             <button
               type="button"
-              onClick={onNavigateCounseling}
+              onClick={onNavigateRecap || onNavigateCounseling}
               className="text-xs font-semibold hover:underline whitespace-nowrap shrink-0"
               style={{ color: "#696cff" }}
             >
-              Lihat Jurnal →
+              {onNavigateRecap && currentUser.role !== "WALI_MURID"
+                ? "Rekap 15 Grafik →"
+                : "Lihat Jurnal →"}
             </button>
           </div>
 
@@ -393,6 +468,80 @@ export function DashboardOverview({
           </div>
         </div>
       </div>
+
+      {/* Row 2.5: Live ECharts Analytics Preview (for BK & BOD) */}
+      {currentUser.role !== "WALI_MURID" && (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <ChartCard
+            className="lg:col-span-7"
+            title="GRAFIK KASUS PER BULAN"
+            subtitle="Tren laporan konseling & penyelesaian Case Closed antarbulan"
+            height={280}
+            exportFileName="dashboard-grafik-kasus-per-bulan"
+            headerRight={
+              onNavigateRecap ? (
+                <button
+                  type="button"
+                  onClick={onNavigateRecap}
+                  className="inline-flex items-center px-2.5 py-1 rounded text-[11px] font-semibold bg-label-primary hover:opacity-90 whitespace-nowrap"
+                >
+                  <BarChart3 className="w-3 h-3 mr-1" /> Rekap Lengkap
+                </button>
+              ) : undefined
+            }
+            option={buildMultiSeriesLineOption({
+              xLabels: monthlyTrend.labels,
+              isMobile,
+              seriesList: [
+                { name: "JUMLAH KASUS", color: "#4285F4", values: monthlyTrend.totals, isArea: true },
+                { name: "CASE CLOSED", color: "#34A853", values: monthlyTrend.closed },
+              ],
+            })}
+          />
+
+          <ChartCard
+            className="lg:col-span-5"
+            title={piePreviewMode === "LEVEL" ? "SEBARAN LEVEL MASALAH" : "KATEGORI PROGRAM"}
+            subtitle={
+              piePreviewMode === "LEVEL"
+                ? "Ringan, Sedang, Berat, Khusus"
+                : "Fullday (Reguler) vs Boarding (Ma'had)"
+            }
+            height={280}
+            exportFileName={`dashboard-sebaran-${piePreviewMode.toLowerCase()}`}
+            headerRight={
+              <div className="inline-flex rounded-md border border-[#d9dee3] overflow-hidden text-[11px]">
+                <button
+                  type="button"
+                  onClick={() => setPiePreviewMode("LEVEL")}
+                  className={`px-2 py-1 font-semibold ${
+                    piePreviewMode === "LEVEL"
+                      ? "bg-[#696cff] text-white"
+                      : "bg-white text-[#566a7f]"
+                  }`}
+                >
+                  Level
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPiePreviewMode("PROGRAM")}
+                  className={`px-2 py-1 font-semibold ${
+                    piePreviewMode === "PROGRAM"
+                      ? "bg-[#696cff] text-white"
+                      : "bg-white text-[#566a7f]"
+                  }`}
+                >
+                  Fullday
+                </button>
+              </div>
+            }
+            option={buildPieOption({
+              data: previewPieData,
+              isMobile,
+            })}
+          />
+        </div>
+      )}
 
       {/* Row 3: 3 Equal Sneat Cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -596,16 +745,20 @@ export function DashboardOverview({
         {/* Mobile Cards (< md) */}
         <div className="md:hidden divide-y divide-[#eceef1]">
           {reports.slice(0, 5).map((r) => {
+            const lvlNorm = normalizeLevelLabel(r.problemLevel);
             const levelBadge =
-              r.problemLevel === "BERAT"
+              lvlNorm === "BERAT"
                 ? "bg-label-danger"
-                : r.problemLevel === "SEDANG"
+                : lvlNorm === "SEDANG"
                   ? "bg-label-warning"
-                  : "bg-label-success";
+                  : lvlNorm === "KHUSUS"
+                    ? "bg-label-primary"
+                    : "bg-label-success";
+            const statusNorm = normalizeStatusLabel(r.status);
             const statusBadge =
-              r.status === "CLEAR"
+              statusNorm === "CASE CLOSED"
                 ? "bg-label-success"
-                : r.status === "REFERRAL"
+                : statusNorm === "REFERRAL"
                   ? "bg-label-danger"
                   : "bg-label-warning";
             return (
@@ -686,12 +839,15 @@ export function DashboardOverview({
             </thead>
             <tbody className="divide-y divide-[#eceef1]">
               {reports.slice(0, 5).map((r) => {
+                const lvlNorm = normalizeLevelLabel(r.problemLevel);
                 const levelBadge =
-                  r.problemLevel === "BERAT"
+                  lvlNorm === "BERAT"
                     ? "bg-label-danger"
-                    : r.problemLevel === "SEDANG"
+                    : lvlNorm === "SEDANG"
                       ? "bg-label-warning"
-                      : "bg-label-success";
+                      : lvlNorm === "KHUSUS"
+                        ? "bg-label-primary"
+                        : "bg-label-success";
                 return (
                   <tr
                     key={r.id}

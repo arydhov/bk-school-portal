@@ -1,8 +1,10 @@
 export type UserRole = "BK" | "BOD" | "WALI_MURID";
 
-export type ProblemLevel = "RINGAN" | "SEDANG" | "BERAT";
+export type ProblemLevel = "RINGAN" | "SEDANG" | "BERAT" | "KHUSUS";
 
-export type CaseStatus = "MONITORING" | "REFERRAL" | "CLEAR";
+export type CaseStatus = "MONITORING" | "REFERRAL" | "CASE CLOSED" | "CLEAR";
+
+export type ProgramCategory = "FULLDAY" | "BOARDING";
 
 export interface User {
   id: string;
@@ -17,6 +19,7 @@ export interface Student {
   nis: string;
   fullName: string;
   className: string;
+  programType?: ProgramCategory;
   homeroomTeacher: string;
   parentId?: string;
   learningStyle?: "Visual" | "Auditori" | "Kinestetik" | "Campuran";
@@ -55,6 +58,7 @@ export interface CounselingReport {
   studentId: string;
   studentName: string;
   className: string;
+  programType?: ProgramCategory;
   homeroomTeacher: string;
   counselorId: string;
   counselorName: string;

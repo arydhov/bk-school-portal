@@ -1,9 +1,10 @@
 "use client";
 
 import React, { useState, useRef } from "react";
-import { Student, CounselingReport, DropdownOptions, ProblemLevel, CaseStatus, User, EvidencePhoto } from "@/types";
+import { Student, CounselingReport, DropdownOptions, ProblemLevel, CaseStatus, ProgramCategory, User, EvidencePhoto } from "@/types";
 import { CreatableCombobox } from "@/components/ui/CreatableCombobox";
-import { Send, ArrowLeft, AlertCircle, Upload, X, Image as ImageIcon, UserPlus } from "lucide-react";
+import { findIndicatorDef, getBehaviorItemsForIndicator, getIndicatorsForAspect } from "@/lib/taxonomy";
+import { Send, ArrowLeft, AlertCircle, Upload, X, Image as ImageIcon, UserPlus, Info } from "lucide-react";
 
 interface CounselingFormProps {
   students: Student[];
@@ -79,8 +80,9 @@ export function CounselingForm({
   );
   const [studentName, setStudentName] = useState(initialData?.studentName || "");
   const [className, setClassName] = useState(initialData?.className || "");
+  const [programType, setProgramType] = useState<ProgramCategory>(initialData?.programType || "FULLDAY");
   const [homeroomTeacher, setHomeroomTeacher] = useState(initialData?.homeroomTeacher || "");
-  const [aspect, setAspect] = useState(initialData?.aspect || options.aspects[0] || "");
+  const [aspect, setAspect] = useState(initialData?.aspect || options.aspects[0] || "PRIBADI");
   const [indicator, setIndicator] = useState(initialData?.indicator || options.indicators[0] || "");
   const [behaviorItem, setBehaviorItem] = useState(initialData?.behaviorItem || options.behaviorItems[0] || "");
   const [problemLevel, setProblemLevel] = useState<ProblemLevel>(initialData?.problemLevel || "RINGAN");
@@ -103,12 +105,36 @@ export function CounselingForm({
   const isNewStudent = Boolean(studentName.trim()) && !existingStudent;
   const studentOptions = students.map((s) => s.fullName);
 
+  const filteredIndicators = getIndicatorsForAspect(aspect, options.indicators);
+  const filteredBehaviorItems = getBehaviorItemsForIndicator(indicator, options.behaviorItems);
+  const activeIndicatorDef = findIndicatorDef(indicator);
+
+  const handleSelectAspect = (nextAspect: string) => {
+    setAspect(nextAspect);
+    const nextIndList = getIndicatorsForAspect(nextAspect, options.indicators);
+    if (nextIndList.length > 0) {
+      const firstInd = nextIndList[0];
+      setIndicator(firstInd);
+      const nextItems = getBehaviorItemsForIndicator(firstInd, options.behaviorItems);
+      if (nextItems.length > 0) setBehaviorItem(nextItems[0]);
+    }
+  };
+
+  const handleSelectIndicator = (nextInd: string) => {
+    setIndicator(nextInd);
+    const nextItems = getBehaviorItemsForIndicator(nextInd, options.behaviorItems);
+    if (nextItems.length > 0 && !nextItems.includes(behaviorItem)) {
+      setBehaviorItem(nextItems[0]);
+    }
+  };
+
   const handleSelectStudent = (name: string) => {
     setStudentName(name);
     const matched = students.find((s) => s.fullName.toLowerCase() === name.trim().toLowerCase());
     if (matched) {
       setClassName(matched.className);
       setHomeroomTeacher(matched.homeroomTeacher);
+      if (matched.programType) setProgramType(matched.programType);
     }
   };
 
@@ -199,6 +225,7 @@ export function CounselingForm({
           nis: String(Math.floor(20260000 + Math.random() * 9999)),
           fullName: studentName.trim(),
           className: className.trim(),
+          programType,
           homeroomTeacher: homeroomTeacher.trim(),
         });
       }
@@ -213,6 +240,7 @@ export function CounselingForm({
         studentId: finalStudentId,
         studentName: studentName.trim(),
         className: className.trim(),
+        programType,
         homeroomTeacher: homeroomTeacher.trim(),
         counselorId: initialData?.counselorId || currentUser.id,
         counselorName: initialData?.counselorName || currentUser.fullName,
@@ -249,6 +277,7 @@ export function CounselingForm({
     { value: "RINGAN", label: "RINGAN", activeBg: "#71dd37" },
     { value: "SEDANG", label: "SEDANG", activeBg: "#ffab00" },
     { value: "BERAT", label: "BERAT", activeBg: "#ff3e1d" },
+    { value: "KHUSUS", label: "KHUSUS (ABK/IS)", activeBg: "#696cff" },
   ];
 
   return (
@@ -331,34 +360,70 @@ export function CounselingForm({
               onAddNew={(v) => onAddNewOption("homeroomTeachers", v)}
               required
             />
+            <div className="sm:col-span-2">
+              <label className="block text-xs font-medium uppercase tracking-wide mb-2" style={{ color: "#566a7f" }}>
+                Kategori Program Siswa
+              </label>
+              <div className="grid grid-cols-2 gap-3 max-w-sm">
+                {(["FULLDAY", "BOARDING"] as ProgramCategory[]).map((cat) => {
+                  const active = programType === cat;
+                  return (
+                    <button
+                      key={cat}
+                      type="button"
+                      onClick={() => setProgramType(cat)}
+                      className="py-2 px-3 rounded-md border text-xs font-semibold transition-all text-center"
+                      style={{
+                        background: active ? "#696cff" : "#ffffff",
+                        color: active ? "#ffffff" : "#566a7f",
+                        borderColor: active ? "#696cff" : "#d9dee3",
+                      }}
+                    >
+                      {cat === "FULLDAY" ? "FULLDAY (Reguler)" : "BOARDING (Ma'had)"}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
           </div>
         </div>
 
         {/* Section 2 */}
         <div className="sneat-card p-6">
-          {sectionHeader(2, "Klasifikasi Masalah")}
+          {sectionHeader(2, "Klasifikasi Masalah (Standar SAC GIS 2)")}
           <div className="space-y-5">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
               <CreatableCombobox
                 label="Aspek Masalah"
                 options={options.aspects}
                 value={aspect}
-                onChange={setAspect}
+                onChange={handleSelectAspect}
                 onAddNew={(v) => onAddNewOption("aspects", v)}
                 required
               />
               <CreatableCombobox
                 label="Indikator Masalah"
-                options={options.indicators}
+                options={filteredIndicators}
                 value={indicator}
-                onChange={setIndicator}
+                onChange={handleSelectIndicator}
                 onAddNew={(v) => onAddNewOption("indicators", v)}
                 required
               />
             </div>
+            {activeIndicatorDef && (
+              <div className="p-3 rounded-md bg-[#f5f5f9] border border-[#eceef1] flex items-start gap-2.5 text-xs">
+                <Info className="w-4 h-4 shrink-0 mt-0.5" style={{ color: "#696cff" }} />
+                <div>
+                  <span className="font-semibold" style={{ color: "#384551" }}>
+                    {activeIndicatorDef.label}:
+                  </span>{" "}
+                  <span style={{ color: "#697a8d" }}>{activeIndicatorDef.description}</span>
+                </div>
+              </div>
+            )}
             <CreatableCombobox
               label="Item Perilaku"
-              options={options.behaviorItems}
+              options={filteredBehaviorItems}
               value={behaviorItem}
               onChange={setBehaviorItem}
               onAddNew={(v) => onAddNewOption("behaviorItems", v)}
@@ -368,7 +433,7 @@ export function CounselingForm({
               <label className="block text-xs font-medium uppercase tracking-wide mb-2" style={{ color: "#566a7f" }}>
                 Level Masalah <span style={{ color: "#ff3e1d" }}>*</span>
               </label>
-              <div className="grid grid-cols-3 gap-3">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                 {levelOptions.map((opt) => {
                   const active = problemLevel === opt.value;
                   return (
@@ -458,8 +523,11 @@ export function CounselingForm({
                   className="sneat-input px-3.5 py-2.5 text-sm"
                 >
                   <option value="MONITORING">MONITORING</option>
+                  <option value="CASE CLOSED">CASE CLOSED</option>
                   <option value="REFERRAL">REFERRAL</option>
-                  <option value="CLEAR">CLEAR</option>
+                  {initialData?.status === "CLEAR" && (
+                    <option value="CLEAR">CLEAR</option>
+                  )}
                 </select>
               </div>
               <CreatableCombobox
