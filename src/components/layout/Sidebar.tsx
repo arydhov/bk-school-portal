@@ -5,7 +5,6 @@ import { UserRole } from "@/types";
 import {
   LayoutDashboard,
   ClipboardList,
-  PlusCircle,
   Users,
   GraduationCap,
   ChevronLeft,
@@ -58,7 +57,6 @@ export function Sidebar({
     label: string;
     icon: React.ComponentType<{ className?: string }>;
     badge?: number;
-    bkOnly?: boolean;
     hideForParent?: boolean;
   }[] = [
     { id: "DASHBOARD", label: "Dashboard", icon: LayoutDashboard },
@@ -74,19 +72,13 @@ export function Sidebar({
       icon: BarChart3,
       hideForParent: true,
     },
-    {
-      id: "COUNSELING_FORM",
-      label: "Input Laporan Baru",
-      icon: PlusCircle,
-      bkOnly: true,
-    },
     { id: "PROFILING_VIEW", label: "Profiling Record", icon: Users },
     { id: "ALUMNI_VIEW", label: "Database Alumni", icon: GraduationCap },
     { id: "RPL_VIEW", label: "Program & RPL BK", icon: BookOpen },
   ];
 
   const visibleItems = navItems.filter(
-    (item) => (!item.bkOnly || userRole === "BK") && (!item.hideForParent || userRole !== "WALI_MURID")
+    (item) => !item.hideForParent || userRole !== "WALI_MURID"
   );
 
   return (
@@ -171,7 +163,9 @@ export function Sidebar({
 
           {visibleItems.map((item) => {
             const Icon = item.icon;
-            const isActive = activeView === item.id;
+            const isActive =
+              activeView === item.id ||
+              (item.id === "COUNSELING_VIEW" && activeView === "COUNSELING_FORM");
             return (
               <div key={item.id} className="relative">
                 <button
