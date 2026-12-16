@@ -79,6 +79,37 @@ async function syncOfficialTaxonomyAndDemoSemester() {
 
   if (!counselorId) return;
 
+  const existingAlumni = await sbSelect<{
+    id: string;
+    full_name: string;
+    graduation_year: string;
+  }>("alumni_records", "select=id,full_name,graduation_year&limit=45");
+  if (existingAlumni.length <= 10) {
+    const existingKeys = new Set(
+      existingAlumni.map((a) => `${a.full_name.trim().toLowerCase()}::${a.graduation_year}`)
+    );
+    const missingDemoAlumni = INITIAL_ALUMNI.filter(
+      (a) => !existingKeys.has(`${a.fullName.trim().toLowerCase()}::${a.graduationYear}`)
+    );
+    if (missingDemoAlumni.length > 0) {
+      await sbInsert(
+        "alumni_records",
+        missingDemoAlumni.map((a) => ({
+          full_name: a.fullName,
+          graduation_year: a.graduationYear,
+          last_class: a.lastClass,
+          pathway: a.pathway,
+          institution: a.institution,
+          major_or_role: a.majorOrRole,
+          location: a.location,
+          contact: a.contact ?? null,
+          notes: a.notes ?? null,
+          created_by: counselorId,
+        }))
+      );
+    }
+  }
+
   const existingReports = await sbSelect<{ id: string }>(
     "counseling_reports",
     "deleted_at=is.null&select=id&limit=6"

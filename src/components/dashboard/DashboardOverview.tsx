@@ -714,13 +714,24 @@ export function DashboardOverview({
                         </p>
                       </div>
                     </div>
-                    <span className="w-7 h-7 rounded bg-[#ebeef0] group-hover:bg-[#e7e7ff] group-hover:text-[#696cff] flex items-center justify-center text-[#697a8d] transition-colors shrink-0">
+                      <span className="w-7 h-7 rounded bg-[#ebeef0] group-hover:bg-[#e7e7ff] group-hover:text-[#696cff] flex items-center justify-center text-[#697a8d] transition-colors shrink-0">
                       <ChevronRight className="w-4 h-4" />
                     </span>
                   </div>
                 );
               })}
             </div>
+          </div>
+
+          <div className="pt-4 mt-4 border-t border-[#eceef1] flex items-center justify-between text-xs">
+            <span style={{ color: "#a1acb8" }}>Tren Angkatan 1–10 &amp; Kampus Top</span>
+            <button
+              type="button"
+              onClick={onNavigateAlumni}
+              className="font-semibold text-[#696cff] hover:underline"
+            >
+              Grafik Alumni &amp; PTN &rarr;
+            </button>
           </div>
         </div>
       </div>

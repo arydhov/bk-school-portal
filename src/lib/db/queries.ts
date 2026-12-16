@@ -1,4 +1,5 @@
 import { sbSelect } from "@/lib/supabase-rest";
+import { getAlumniCohort, parseAlumniNotes } from "@/lib/alumni-analytics";
 import type {
   User,
   UserRole,
@@ -250,18 +251,28 @@ export async function getPortalDataForUser(currentUser: {
     homeroomTeachers: teacherRows.map((r) => r.full_name),
   };
 
-  const mappedAlumni: AlumniRecord[] = alumniRows.map((a) => ({
-    id: a.id,
-    fullName: a.full_name,
-    graduationYear: a.graduation_year,
-    lastClass: a.last_class,
-    pathway: a.pathway as AlumniPathway,
-    institution: a.institution,
-    majorOrRole: a.major_or_role,
-    location: a.location ?? "Indonesia",
-    contact: a.contact ?? undefined,
-    notes: a.notes ?? undefined,
-  }));
+  const mappedAlumni: AlumniRecord[] = alumniRows.map((a) => {
+    const pathway = a.pathway as AlumniPathway;
+    const parsed = parseAlumniNotes(a.notes ?? undefined, pathway, a.institution);
+    return {
+      id: a.id,
+      fullName: a.full_name,
+      graduationYear: a.graduation_year,
+      lastClass: a.last_class,
+      pathway,
+      institution: a.institution,
+      majorOrRole: a.major_or_role,
+      location: a.location ?? "Indonesia",
+      contact: a.contact ?? undefined,
+      notes: parsed.cleanNotes || undefined,
+      subPathway: parsed.subPathway,
+      cohort:
+        getAlumniCohort({
+          graduationYear: a.graduation_year,
+          notes: a.notes ?? undefined,
+        }) ?? undefined,
+    };
+  });
 
   return {
     user,

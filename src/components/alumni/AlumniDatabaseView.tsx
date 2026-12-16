@@ -1,8 +1,17 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import { AlumniRecord, AlumniPathway, UserRole, DropdownOptions } from "@/types";
 import { CreatableCombobox } from "@/components/ui/CreatableCombobox";
+import { AlumniAnalyticsSection } from "@/components/alumni/AlumniAnalyticsSection";
+import { ScholarshipCatalogSection } from "@/components/alumni/ScholarshipCatalogSection";
+import {
+  SUB_PATHWAY_OPTIONS,
+  cohortToGraduationYear,
+  getAlumniCohort,
+  getAlumniSubPathway,
+  graduationYearToCohort,
+} from "@/lib/alumni-analytics";
 import {
   Search,
   Plus,
@@ -15,6 +24,12 @@ import {
   X,
   Check,
   Mail,
+  BarChart3,
+  Table2,
+  Globe,
+  Download,
+  Upload,
+  FileSpreadsheet,
 } from "lucide-react";
 
 interface AlumniDatabaseViewProps {
@@ -23,8 +38,11 @@ interface AlumniDatabaseViewProps {
   options: DropdownOptions;
   onAddNewOption: (category: keyof DropdownOptions, val: string) => void;
   onSaveAlumni: (record: AlumniRecord, isNew: boolean) => void;
+  onBulkImportAlumni?: (records: Partial<AlumniRecord>[]) => Promise<boolean> | boolean;
   onDeleteAlumni: (id: string) => void;
 }
+
+type AlumniViewTab = "ANALYTICS" | "TABLE" | "SCHOLARSHIPS";
 
 const PATHWAYS: AlumniPathway[] = [
   "PTN",
@@ -42,17 +60,105 @@ const pathwayBadgeClass: Record<AlumniPathway, string> = {
   "Bekerja / Wirausaha": "bg-label-info",
 };
 
+function parseCsvLines(text: string): Partial<AlumniRecord>[] {
+  const lines = text
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter(Boolean);
+  if (lines.length === 0) return [];
+
+  const splitRow = (line: string): string[] => {
+    const delimiter = line.includes("\t") ? "\t" : ",";
+    const cols: string[] = [];
+    let current = "";
+    let inQuotes = false;
+    for (let i = 0; i < line.length; i++) {
+      const ch = line[i];
+      if (ch === '"') {
+        if (inQuotes && line[i + 1] === '"') {
+          current += '"';
+          i++;
+        } else {
+          inQuotes = !inQuotes;
+        }
+      } else if (ch === delimiter && !inQuotes) {
+        cols.push(current.trim());
+        current = "";
+      } else {
+        current += ch;
+      }
+    }
+    cols.push(current.trim());
+    return cols;
+  };
+
+  const firstCols = splitRow(lines[0]).map((c) => c.toLowerCase());
+  const hasHeader =
+    firstCols.some((c) => c.includes("nama")) ||
+    firstCols.some((c) => c.includes("kampus") || c.includes("institusi"));
+  const dataLines = hasHeader ? lines.slice(1) : lines;
+
+  return dataLines
+    .map((line): Partial<AlumniRecord> | null => {
+      const c = splitRow(line);
+      if (c.length < 4 || !c[0]) return null;
+      const rawYearOrCohort = c[1] || "2026";
+      const yrNum = Number(rawYearOrCohort);
+      let graduationYear = "2026";
+      let cohort: number | undefined;
+      if (yrNum >= 1 && yrNum <= 30) {
+        cohort = yrNum;
+        graduationYear = cohortToGraduationYear(yrNum);
+      } else if (yrNum >= 2000) {
+        graduationYear = String(yrNum);
+        cohort = graduationYearToCohort(yrNum) ?? undefined;
+      }
+
+      if (c.length <= 6) {
+        return {
+          fullName: c[0],
+          graduationYear,
+          cohort,
+          lastClass: "XII F1",
+          pathway: "PTN",
+          institution: c[2] || "",
+          subPathway: c[3] || "SNBT",
+          majorOrRole: c[4] || "-",
+          location: c[5] || "Indonesia",
+        };
+      }
+
+      return {
+        fullName: c[0],
+        graduationYear,
+        cohort,
+        lastClass: c[2] || "XII F1",
+        pathway: (c[3] as AlumniPathway) || "PTN",
+        subPathway: c[4] || "SNBT",
+        institution: c[5] || "",
+        majorOrRole: c[6] || "-",
+        location: c[7] || "Indonesia",
+        contact: c[8] || undefined,
+        notes: c[9] || undefined,
+      };
+    })
+    .filter((r): r is Partial<AlumniRecord> => Boolean(r && r.fullName && r.institution));
+}
+
 export function AlumniDatabaseView({
   alumni,
   userRole,
   options,
   onAddNewOption,
   onSaveAlumni,
+  onBulkImportAlumni,
   onDeleteAlumni,
 }: AlumniDatabaseViewProps) {
+  const [activeTab, setActiveTab] = useState<AlumniViewTab>("ANALYTICS");
   const [searchTerm, setSearchTerm] = useState("");
   const [yearFilter, setYearFilter] = useState("ALL");
   const [pathwayFilter, setPathwayFilter] = useState("ALL");
+  const [subPathwayFilter, setSubPathwayFilter] = useState("ALL");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [detailAlumni, setDetailAlumni] = useState<AlumniRecord | null>(null);
@@ -60,28 +166,50 @@ export function AlumniDatabaseView({
   const [showFormModal, setShowFormModal] = useState(false);
   const [editingAlumni, setEditingAlumni] = useState<AlumniRecord | null>(null);
   const [formName, setFormName] = useState("");
-  const [formYear, setFormYear] = useState("2025");
+  const [formYear, setFormYear] = useState("2026");
+  const [formCohort, setFormCohort] = useState<number>(10);
   const [formClass, setFormClass] = useState("XII F1");
   const [formPathway, setFormPathway] = useState<AlumniPathway>("PTN");
+  const [formSubPathway, setFormSubPathway] = useState("SNBP");
   const [formInstitution, setFormInstitution] = useState("");
   const [formMajorOrRole, setFormMajorOrRole] = useState("");
   const [formLocation, setFormLocation] = useState("");
   const [formContact, setFormContact] = useState("");
   const [formNotes, setFormNotes] = useState("");
 
-  const uniqueYears = Array.from(new Set(alumni.map((a) => a.graduationYear))).sort(
-    (a, b) => Number(b) - Number(a)
+  const [showImportModal, setShowImportModal] = useState(false);
+  const [csvText, setCsvText] = useState("");
+  const [isImporting, setIsImporting] = useState(false);
+
+  const uniqueYears = useMemo(
+    () =>
+      Array.from(new Set(alumni.map((a) => a.graduationYear))).sort(
+        (a, b) => Number(b) - Number(a)
+      ),
+    [alumni]
   );
 
+  const uniqueSubPathways = useMemo(
+    () =>
+      Array.from(new Set(alumni.map((a) => getAlumniSubPathway(a)))).sort(),
+    [alumni]
+  );
+
+  const parsedCsvPreview = useMemo(() => parseCsvLines(csvText), [csvText]);
+
   const filteredAlumni = alumni.filter((a) => {
+    const sub = getAlumniSubPathway(a);
     const matchSearch =
       a.fullName.toLowerCase().includes(searchTerm.toLowerCase()) ||
       a.institution.toLowerCase().includes(searchTerm.toLowerCase()) ||
       a.majorOrRole.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      a.location.toLowerCase().includes(searchTerm.toLowerCase());
+      a.location.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      sub.toLowerCase().includes(searchTerm.toLowerCase());
     const matchYear = yearFilter === "ALL" || a.graduationYear === yearFilter;
     const matchPathway = pathwayFilter === "ALL" || a.pathway === pathwayFilter;
-    return matchSearch && matchYear && matchPathway;
+    const matchSubPathway =
+      subPathwayFilter === "ALL" || sub === subPathwayFilter;
+    return matchSearch && matchYear && matchPathway && matchSubPathway;
   });
 
   const totalAlumni = alumni.length;
@@ -96,9 +224,11 @@ export function AlumniDatabaseView({
   const openNewModal = () => {
     setEditingAlumni(null);
     setFormName("");
-    setFormYear("2025");
+    setFormYear("2026");
+    setFormCohort(10);
     setFormClass(options.classes[0] || "XII F1");
     setFormPathway("PTN");
+    setFormSubPathway("SNBP");
     setFormInstitution("");
     setFormMajorOrRole("");
     setFormLocation("");
@@ -108,17 +238,32 @@ export function AlumniDatabaseView({
   };
 
   const openEditModal = (record: AlumniRecord) => {
+    const parsedCohort = getAlumniCohort(record) || 10;
+    const parsedSub = getAlumniSubPathway(record);
     setEditingAlumni(record);
     setFormName(record.fullName);
     setFormYear(record.graduationYear);
+    setFormCohort(parsedCohort);
     setFormClass(record.lastClass);
     setFormPathway(record.pathway);
+    setFormSubPathway(parsedSub);
     setFormInstitution(record.institution);
     setFormMajorOrRole(record.majorOrRole);
     setFormLocation(record.location);
     setFormContact(record.contact || "");
     setFormNotes(record.notes || "");
     setShowFormModal(true);
+  };
+
+  const handleCohortChange = (newCohort: number) => {
+    setFormCohort(newCohort);
+    setFormYear(cohortToGraduationYear(newCohort));
+  };
+
+  const handleYearChange = (newYear: string) => {
+    setFormYear(newYear);
+    const derived = graduationYearToCohort(newYear);
+    if (derived) setFormCohort(derived);
   };
 
   const handleSave = (e: React.FormEvent) => {
@@ -129,8 +274,10 @@ export function AlumniDatabaseView({
       id: editingAlumni?.id || "alm-" + Date.now(),
       fullName: formName.trim(),
       graduationYear: formYear.trim(),
+      cohort: formCohort,
       lastClass: formClass.trim(),
       pathway: formPathway,
+      subPathway: formSubPathway.trim() || "Mandiri / SM",
       institution: formInstitution.trim(),
       majorOrRole: formMajorOrRole.trim(),
       location: formLocation.trim() || "Indonesia",
@@ -141,6 +288,77 @@ export function AlumniDatabaseView({
     onSaveAlumni(record, !editingAlumni);
     setShowFormModal(false);
     setEditingAlumni(null);
+  };
+
+  const handleExportCsv = () => {
+    const headers = [
+      "Nama Alumni",
+      "Angkatan",
+      "Tahun Lulus",
+      "Kelas Terakhir",
+      "Jalur Utama",
+      "Sub-Jalur Seleksi",
+      "Institusi / Kampus",
+      "Jurusan / Posisi",
+      "Lokasi",
+      "Kontak",
+      "Catatan",
+    ];
+    const escapeCell = (val: string) => `"${String(val || "").replace(/"/g, '""')}"`;
+    const rows = filteredAlumni.map((a) => [
+      a.fullName,
+      String(getAlumniCohort(a) ?? "-"),
+      a.graduationYear,
+      a.lastClass,
+      a.pathway,
+      getAlumniSubPathway(a),
+      a.institution,
+      a.majorOrRole,
+      a.location,
+      a.contact || "",
+      a.notes || "",
+    ]);
+    const csvContent =
+      "\uFEFF" +
+      [headers, ...rows].map((row) => row.map(escapeCell).join(",")).join("\r\n");
+    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `database-alumni-sac-${new Date().toISOString().slice(0, 10)}.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const handleDownloadTemplate = () => {
+    const template =
+      "\uFEFF" +
+      [
+        "Nama Alumni,Tahun Lulus,Kelas Terakhir,Jalur,Sub-Jalur,Institusi / Kampus,Program Studi / Posisi,Lokasi,Kontak,Catatan",
+        "Contoh Alumni,2026,XII F1,PTN,SNBP,Universitas Indonesia (UI),S1 Ilmu Komputer,Depok,alumni@contoh.sch.id,Juara Olimpiade",
+      ].join("\r\n");
+    const blob = new Blob([template], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "template-import-alumni-sac.csv";
+    link.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const handleBulkSubmit = async () => {
+    if (!onBulkImportAlumni || parsedCsvPreview.length === 0) return;
+    setIsImporting(true);
+    try {
+      const ok = await onBulkImportAlumni(parsedCsvPreview);
+      if (ok) {
+        setCsvText("");
+        setShowImportModal(false);
+        setActiveTab("TABLE");
+      }
+    } finally {
+      setIsImporting(false);
+    }
   };
 
   const handleRowClick = (id: string) => {
@@ -221,31 +439,53 @@ export function AlumniDatabaseView({
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
         <div>
           <h2 className="text-xl font-semibold" style={{ color: "#384551" }}>
-            Database Alumni
+            Database Alumni &amp; Rekam Jejak Angkatan
           </h2>
           <p className="text-sm mt-0.5" style={{ color: "#697a8d" }}>
-            Rekam jejak lulusan, sebaran perguruan tinggi (PTN/PTS/Luar Negeri), kedinasan, dan karir alumni sekolah.
+            Rekam jejak lulusan lintas angkatan, grafik penerimaan PTN/SNBP/SNBT/Study Abroad, serta katalog beasiswa.
           </p>
         </div>
-        {userRole === "BK" && (
+
+        <div className="flex flex-wrap items-center gap-2 shrink-0 print:hidden">
           <button
             type="button"
-            onClick={openNewModal}
-            className="sneat-btn-primary flex items-center justify-center px-4 py-2.5 text-sm font-medium rounded-md shrink-0"
+            onClick={handleExportCsv}
+            className="flex items-center justify-center px-3.5 py-2 rounded-md border border-[#d9dee3] bg-white hover:bg-[#f5f5f9] text-xs font-semibold"
+            style={{ color: "#566a7f" }}
           >
-            <Plus className="w-4 h-4 mr-1.5" /> Tambah Data Alumni
+            <Download className="w-3.5 h-3.5 mr-1.5" /> Export CSV
           </button>
-        )}
+
+          {userRole === "BK" && onBulkImportAlumni && (
+            <button
+              type="button"
+              onClick={() => setShowImportModal(true)}
+              className="flex items-center justify-center px-3.5 py-2 rounded-md border border-[#696cff]/40 bg-[#f4f5ff] hover:bg-[#e7e7ff] text-xs font-semibold text-[#696cff]"
+            >
+              <Upload className="w-3.5 h-3.5 mr-1.5" /> Import CSV
+            </button>
+          )}
+
+          {userRole === "BK" && (
+            <button
+              type="button"
+              onClick={openNewModal}
+              className="sneat-btn-primary flex items-center justify-center px-4 py-2 text-xs sm:text-sm font-medium rounded-md"
+            >
+              <Plus className="w-4 h-4 mr-1.5" /> Tambah Data Alumni
+            </button>
+          )}
+        </div>
       </div>
 
       {/* KPI Summary Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="sneat-card p-5">
           <p className="text-xs font-medium uppercase tracking-wider" style={{ color: "#a1acb8" }}>
-            Total Alumni Terdata
+            Alumni Terdata (Live DB)
           </p>
           <p className="text-2xl font-semibold mt-1" style={{ color: "#384551" }}>
             {totalAlumni}
@@ -261,7 +501,7 @@ export function AlumniDatabaseView({
         </div>
         <div className="sneat-card p-5">
           <p className="text-xs font-medium uppercase tracking-wider" style={{ color: "#a1acb8" }}>
-            Study Abroad
+            Study Abroad (LN)
           </p>
           <p className="text-2xl font-semibold mt-1" style={{ color: "#52a822" }}>
             {abroadCount}
@@ -277,225 +517,322 @@ export function AlumniDatabaseView({
         </div>
       </div>
 
-      {/* DataTable Card */}
-      <div className="sneat-card overflow-hidden">
-        <div className="p-4 sm:p-5 border-b border-[#eceef1] flex flex-col lg:flex-row gap-3 items-stretch lg:items-center justify-between">
-          <div className="relative flex-1 lg:max-w-sm">
-            <Search
-              className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2"
-              style={{ color: "#a1acb8" }}
-            />
-            <input
-              type="text"
-              placeholder="Cari nama alumni, kampus, jurusan, atau lokasi..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="sneat-input pl-10 pr-3 py-2 text-sm"
-            />
-          </div>
-          <div className="flex flex-wrap items-center gap-2 shrink-0">
-            <select
-              value={yearFilter}
-              onChange={(e) => setYearFilter(e.target.value)}
-              className="sneat-input !w-auto px-3 py-2 text-xs font-medium cursor-pointer"
-            >
-              <option value="ALL">Semua Angkatan</option>
-              {uniqueYears.map((yr) => (
-                <option key={yr} value={yr}>
-                  Lulusan {yr}
-                </option>
-              ))}
-            </select>
-            <select
-              value={pathwayFilter}
-              onChange={(e) => setPathwayFilter(e.target.value)}
-              className="sneat-input !w-auto px-3 py-2 text-xs font-medium cursor-pointer"
-            >
-              <option value="ALL">Semua Jalur</option>
-              {PATHWAYS.map((p) => (
-                <option key={p} value={p}>
-                  {p}
-                </option>
-              ))}
-            </select>
-          </div>
-        </div>
+      {/* Section Navigation Tabs */}
+      <div className="flex flex-wrap gap-2 border-b border-[#eceef1] pb-3 print:hidden">
+        <button
+          type="button"
+          onClick={() => setActiveTab("ANALYTICS")}
+          className={`flex items-center gap-2 px-4 py-2 rounded-md text-xs sm:text-sm font-semibold transition-all ${
+            activeTab === "ANALYTICS"
+              ? "text-white"
+              : "bg-white border border-[#d9dee3] text-[#566a7f] hover:bg-[#f5f5f9]"
+          }`}
+          style={
+            activeTab === "ANALYTICS"
+              ? { background: "#696cff", boxShadow: "0 2px 6px rgba(105,108,255,0.35)" }
+              : undefined
+          }
+        >
+          <BarChart3 className="w-4 h-4" />
+          <span>Grafik Sebaran Alumni</span>
+        </button>
 
-        {/* MOBILE CARD VIEW (< md) */}
-        <div className="md:hidden divide-y divide-[#eceef1]">
-          {filteredAlumni.length > 0 ? (
-            filteredAlumni.map((a) => {
-              const isSelected = selectedId === a.id;
-              return (
-                <div
-                  key={a.id}
-                  onClick={() => handleRowClick(a.id)}
-                  className="p-4 cursor-pointer transition-colors"
-                  style={{
-                    background: isSelected ? "#e8fadf" : undefined,
-                    boxShadow: isSelected ? "inset 3px 0 0 #71dd37" : "none",
-                  }}
-                >
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0">
-                      <p className="font-semibold text-sm truncate" style={{ color: "#384551" }}>
-                        {a.fullName}
-                      </p>
-                      <p className="text-xs mt-0.5" style={{ color: "#a1acb8" }}>
-                        Angkatan {a.graduationYear} &middot; Eks {a.lastClass}
-                      </p>
-                    </div>
-                    <span
-                      className={`px-2 py-0.5 rounded text-[10px] font-semibold shrink-0 ${
-                        pathwayBadgeClass[a.pathway] || "bg-label-primary"
-                      }`}
-                    >
-                      {a.pathway}
-                    </span>
-                  </div>
+        <button
+          type="button"
+          onClick={() => setActiveTab("TABLE")}
+          className={`flex items-center gap-2 px-4 py-2 rounded-md text-xs sm:text-sm font-semibold transition-all ${
+            activeTab === "TABLE"
+              ? "text-white"
+              : "bg-white border border-[#d9dee3] text-[#566a7f] hover:bg-[#f5f5f9]"
+          }`}
+          style={
+            activeTab === "TABLE"
+              ? { background: "#696cff", boxShadow: "0 2px 6px rgba(105,108,255,0.35)" }
+              : undefined
+          }
+        >
+          <Table2 className="w-4 h-4" />
+          <span>Data Tabel Alumni ({alumni.length})</span>
+        </button>
 
-                  <div className="mt-2.5 space-y-0.5 text-xs">
-                    <p className="font-semibold" style={{ color: "#696cff" }}>
-                      {a.institution}
-                    </p>
-                    <p style={{ color: "#697a8d" }}>
-                      {a.majorOrRole} &middot; {a.location}
-                    </p>
-                  </div>
+        <button
+          type="button"
+          onClick={() => setActiveTab("SCHOLARSHIPS")}
+          className={`flex items-center gap-2 px-4 py-2 rounded-md text-xs sm:text-sm font-semibold transition-all ${
+            activeTab === "SCHOLARSHIPS"
+              ? "text-white"
+              : "bg-white border border-[#d9dee3] text-[#566a7f] hover:bg-[#f5f5f9]"
+          }`}
+          style={
+            activeTab === "SCHOLARSHIPS"
+              ? { background: "#696cff", boxShadow: "0 2px 6px rgba(105,108,255,0.35)" }
+              : undefined
+          }
+        >
+          <Globe className="w-4 h-4" />
+          <span>Scholarship Database</span>
+        </button>
+      </div>
 
-                  {isSelected && (
-                    <div className="mt-3 pt-3 border-t border-[#c3eeaa] space-y-2">
-                      <span className="block text-[11px] font-semibold" style={{ color: "#52a822" }}>
-                        ✓ Terpilih
-                      </span>
-                      {renderActionButtons(a)}
-                    </div>
-                  )}
-                </div>
-              );
-            })
-          ) : (
-            <div className="p-8 text-center text-xs" style={{ color: "#a1acb8" }}>
-              Tidak ada data alumni yang sesuai filter.
+      {/* TAB 1: GRAFIK SEBARAN ALUMNI */}
+      {activeTab === "ANALYTICS" && <AlumniAnalyticsSection alumni={alumni} />}
+
+      {/* TAB 2: DATA TABLE ALUMNI */}
+      {activeTab === "TABLE" && (
+        <div className="sneat-card overflow-hidden">
+          <div className="p-4 sm:p-5 border-b border-[#eceef1] flex flex-col xl:flex-row gap-3 items-stretch xl:items-center justify-between">
+            <div className="relative flex-1 xl:max-w-sm">
+              <Search
+                className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2"
+                style={{ color: "#a1acb8" }}
+              />
+              <input
+                type="text"
+                placeholder="Cari nama alumni, kampus, jurusan, atau sub-jalur..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className="sneat-input pl-10 pr-3 py-2 text-sm"
+              />
             </div>
-          )}
-        </div>
-
-        {/* DESKTOP & TABLET TABLE VIEW (md+) */}
-        <div className="hidden md:block overflow-x-auto">
-          <table className="w-full text-left text-sm">
-            <thead>
-              <tr className="border-b border-[#eceef1] bg-[#f9fafb]">
-                <th className="px-4 lg:px-5 py-3.5 text-[11px] font-semibold uppercase tracking-wider" style={{ color: "#566a7f" }}>
-                  Angkatan
-                </th>
-                <th className="px-4 lg:px-5 py-3.5 text-[11px] font-semibold uppercase tracking-wider" style={{ color: "#566a7f" }}>
-                  Nama Alumni
-                </th>
-                <th className="px-4 lg:px-5 py-3.5 text-[11px] font-semibold uppercase tracking-wider" style={{ color: "#566a7f" }}>
-                  Jalur
-                </th>
-                <th className="px-4 lg:px-5 py-3.5 text-[11px] font-semibold uppercase tracking-wider" style={{ color: "#566a7f" }}>
-                  Institusi / Jurusan
-                </th>
-                <th className="hidden xl:table-cell px-4 py-3.5 text-[11px] font-semibold uppercase tracking-wider" style={{ color: "#566a7f" }}>
-                  Lokasi
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {filteredAlumni.length > 0 ? (
-                filteredAlumni.map((a, i) => {
-                  const isSelected = selectedId === a.id;
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              <select
+                value={yearFilter}
+                onChange={(e) => setYearFilter(e.target.value)}
+                className="sneat-input !w-auto px-3 py-2 text-xs font-medium cursor-pointer"
+              >
+                <option value="ALL">Semua Angkatan</option>
+                {uniqueYears.map((yr) => {
+                  const cohort = graduationYearToCohort(yr);
                   return (
-                    <React.Fragment key={a.id}>
-                      <tr
-                        onClick={() => handleRowClick(a.id)}
-                        className="transition-colors cursor-pointer"
-                        style={{
-                          borderBottom: isSelected
-                            ? "none"
-                            : i < filteredAlumni.length - 1
-                              ? "1px solid #eceef1"
-                              : "none",
-                          background: isSelected ? "#e8fadf" : undefined,
-                          boxShadow: isSelected ? "inset 3px 0 0 #71dd37" : "none",
-                        }}
-                      >
-                        <td className="px-4 lg:px-5 py-3.5 whitespace-nowrap font-semibold text-xs" style={{ color: "#696cff" }}>
-                          <span className="flex items-center">
-                            <GraduationCap className="w-4 h-4 mr-1.5" />
-                            {a.graduationYear}
-                          </span>
-                        </td>
-                        <td className="px-4 lg:px-5 py-3.5">
-                          <p className="font-semibold text-sm" style={{ color: "#384551" }}>
-                            {a.fullName}
-                          </p>
-                          <p className="text-xs" style={{ color: "#a1acb8" }}>
-                            Eks {a.lastClass}
-                          </p>
-                        </td>
-                        <td className="px-4 lg:px-5 py-3.5 whitespace-nowrap">
-                          <span
-                            className={`px-2.5 py-1 rounded text-[11px] font-semibold ${
-                              pathwayBadgeClass[a.pathway] || "bg-label-primary"
-                            }`}
-                          >
-                            {a.pathway}
-                          </span>
-                        </td>
-                        <td className="px-4 lg:px-5 py-3.5">
-                          <p className="font-semibold text-xs" style={{ color: "#384551" }}>
-                            {a.institution}
-                          </p>
-                          <p className="text-xs" style={{ color: "#697a8d" }}>
-                            {a.majorOrRole}
-                            <span className="xl:hidden"> &middot; {a.location}</span>
-                          </p>
-                        </td>
-                        <td className="hidden xl:table-cell px-4 py-3.5 whitespace-nowrap text-xs" style={{ color: "#697a8d" }}>
-                          <span className="flex items-center">
-                            <MapPin className="w-3.5 h-3.5 mr-1" style={{ color: "#a1acb8" }} />
-                            {a.location}
-                          </span>
-                        </td>
-                      </tr>
+                    <option key={yr} value={yr}>
+                      {cohort ? `Angkatan ${cohort} (${yr})` : `Lulusan ${yr}`}
+                    </option>
+                  );
+                })}
+              </select>
+              <select
+                value={pathwayFilter}
+                onChange={(e) => setPathwayFilter(e.target.value)}
+                className="sneat-input !w-auto px-3 py-2 text-xs font-medium cursor-pointer"
+              >
+                <option value="ALL">Semua Jalur</option>
+                {PATHWAYS.map((p) => (
+                  <option key={p} value={p}>
+                    {p}
+                  </option>
+                ))}
+              </select>
+              <select
+                value={subPathwayFilter}
+                onChange={(e) => setSubPathwayFilter(e.target.value)}
+                className="sneat-input !w-auto px-3 py-2 text-xs font-medium cursor-pointer"
+              >
+                <option value="ALL">Semua Sub-Jalur</option>
+                {uniqueSubPathways.map((sp) => (
+                  <option key={sp} value={sp}>
+                    {sp}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
 
-                      {/* Inline Action Bar */}
-                      {isSelected && (
-                        <tr style={{ background: "#daf7c8", boxShadow: "inset 3px 0 0 #71dd37" }}>
-                          <td
-                            colSpan={5}
-                            className="px-4 lg:px-5 py-2.5"
-                            style={{
-                              borderBottom:
-                                i < filteredAlumni.length - 1 ? "1px solid #c3eeaa" : "none",
-                            }}
-                          >
-                            <div className="flex flex-wrap items-center justify-between gap-2">
-                              <span className="text-xs font-semibold" style={{ color: "#52a822" }}>
-                                ✓ Terpilih — {a.fullName}
+          {/* MOBILE CARD VIEW (< md) */}
+          <div className="md:hidden divide-y divide-[#eceef1]">
+            {filteredAlumni.length > 0 ? (
+              filteredAlumni.map((a) => {
+                const isSelected = selectedId === a.id;
+                const cohort = getAlumniCohort(a);
+                const subPathway = getAlumniSubPathway(a);
+                return (
+                  <div
+                    key={a.id}
+                    onClick={() => handleRowClick(a.id)}
+                    className="p-4 cursor-pointer transition-colors"
+                    style={{
+                      background: isSelected ? "#e8fadf" : undefined,
+                      boxShadow: isSelected ? "inset 3px 0 0 #71dd37" : "none",
+                    }}
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <p className="font-semibold text-sm truncate" style={{ color: "#384551" }}>
+                          {a.fullName}
+                        </p>
+                        <p className="text-xs mt-0.5" style={{ color: "#a1acb8" }}>
+                          {cohort ? `Angkatan ${cohort} (${a.graduationYear})` : `Tahun ${a.graduationYear}`} &middot; Eks {a.lastClass}
+                        </p>
+                      </div>
+                      <div className="flex flex-col items-end gap-1 shrink-0">
+                        <span
+                          className={`px-2 py-0.5 rounded text-[10px] font-semibold ${
+                            pathwayBadgeClass[a.pathway] || "bg-label-primary"
+                          }`}
+                        >
+                          {a.pathway}
+                        </span>
+                        <span className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-[#f5f5f9] text-[#566a7f]">
+                          {subPathway}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="mt-2.5 space-y-0.5 text-xs">
+                      <p className="font-semibold" style={{ color: "#696cff" }}>
+                        {a.institution}
+                      </p>
+                      <p style={{ color: "#697a8d" }}>
+                        {a.majorOrRole} &middot; {a.location}
+                      </p>
+                    </div>
+
+                    {isSelected && (
+                      <div className="mt-3 pt-3 border-t border-[#c3eeaa] space-y-2">
+                        <span className="block text-[11px] font-semibold" style={{ color: "#52a822" }}>
+                          ✓ Terpilih
+                        </span>
+                        {renderActionButtons(a)}
+                      </div>
+                    )}
+                  </div>
+                );
+              })
+            ) : (
+              <div className="p-8 text-center text-xs" style={{ color: "#a1acb8" }}>
+                Tidak ada data alumni yang sesuai filter.
+              </div>
+            )}
+          </div>
+
+          {/* DESKTOP & TABLET TABLE VIEW (md+) */}
+          <div className="hidden md:block overflow-x-auto">
+            <table className="w-full text-left text-sm">
+              <thead>
+                <tr className="border-b border-[#eceef1] bg-[#f9fafb]">
+                  <th className="px-4 lg:px-5 py-3.5 text-[11px] font-semibold uppercase tracking-wider" style={{ color: "#566a7f" }}>
+                    Angkatan
+                  </th>
+                  <th className="px-4 lg:px-5 py-3.5 text-[11px] font-semibold uppercase tracking-wider" style={{ color: "#566a7f" }}>
+                    Nama Alumni
+                  </th>
+                  <th className="px-4 lg:px-5 py-3.5 text-[11px] font-semibold uppercase tracking-wider" style={{ color: "#566a7f" }}>
+                    Jalur / Seleksi
+                  </th>
+                  <th className="px-4 lg:px-5 py-3.5 text-[11px] font-semibold uppercase tracking-wider" style={{ color: "#566a7f" }}>
+                    Institusi / Jurusan
+                  </th>
+                  <th className="hidden xl:table-cell px-4 py-3.5 text-[11px] font-semibold uppercase tracking-wider" style={{ color: "#566a7f" }}>
+                    Lokasi
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {filteredAlumni.length > 0 ? (
+                  filteredAlumni.map((a, i) => {
+                    const isSelected = selectedId === a.id;
+                    const cohort = getAlumniCohort(a);
+                    const subPathway = getAlumniSubPathway(a);
+                    return (
+                      <React.Fragment key={a.id}>
+                        <tr
+                          onClick={() => handleRowClick(a.id)}
+                          className="transition-colors cursor-pointer"
+                          style={{
+                            borderBottom: isSelected
+                              ? "none"
+                              : i < filteredAlumni.length - 1
+                                ? "1px solid #eceef1"
+                                : "none",
+                            background: isSelected ? "#e8fadf" : undefined,
+                            boxShadow: isSelected ? "inset 3px 0 0 #71dd37" : "none",
+                          }}
+                        >
+                          <td className="px-4 lg:px-5 py-3.5 whitespace-nowrap">
+                            <span className="flex items-center font-semibold text-xs" style={{ color: "#696cff" }}>
+                              <GraduationCap className="w-4 h-4 mr-1.5" />
+                              {cohort ? `Akt ${cohort}` : a.graduationYear}
+                            </span>
+                            <span className="text-[11px] block pl-5" style={{ color: "#a1acb8" }}>
+                              {a.graduationYear}
+                            </span>
+                          </td>
+                          <td className="px-4 lg:px-5 py-3.5">
+                            <p className="font-semibold text-sm" style={{ color: "#384551" }}>
+                              {a.fullName}
+                            </p>
+                            <p className="text-xs" style={{ color: "#a1acb8" }}>
+                              Eks {a.lastClass}
+                            </p>
+                          </td>
+                          <td className="px-4 lg:px-5 py-3.5 whitespace-nowrap">
+                            <div className="flex flex-col items-start gap-1">
+                              <span
+                                className={`px-2.5 py-0.5 rounded text-[11px] font-semibold ${
+                                  pathwayBadgeClass[a.pathway] || "bg-label-primary"
+                                }`}
+                              >
+                                {a.pathway}
                               </span>
-                              {renderActionButtons(a)}
+                              <span className="text-[10px] font-semibold text-[#566a7f]">
+                                {subPathway}
+                              </span>
                             </div>
                           </td>
+                          <td className="px-4 lg:px-5 py-3.5">
+                            <p className="font-semibold text-xs" style={{ color: "#384551" }}>
+                              {a.institution}
+                            </p>
+                            <p className="text-xs" style={{ color: "#697a8d" }}>
+                              {a.majorOrRole}
+                              <span className="xl:hidden"> &middot; {a.location}</span>
+                            </p>
+                          </td>
+                          <td className="hidden xl:table-cell px-4 py-3.5 whitespace-nowrap text-xs" style={{ color: "#697a8d" }}>
+                            <span className="flex items-center">
+                              <MapPin className="w-3.5 h-3.5 mr-1" style={{ color: "#a1acb8" }} />
+                              {a.location}
+                            </span>
+                          </td>
                         </tr>
-                      )}
-                    </React.Fragment>
-                  );
-                })
-              ) : (
-                <tr>
-                  <td colSpan={5} className="px-5 py-10 text-center text-sm" style={{ color: "#a1acb8" }}>
-                    Tidak ada data alumni yang sesuai filter.
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
+
+                        {/* Inline Action Bar */}
+                        {isSelected && (
+                          <tr style={{ background: "#daf7c8", boxShadow: "inset 3px 0 0 #71dd37" }}>
+                            <td
+                              colSpan={5}
+                              className="px-4 lg:px-5 py-2.5"
+                              style={{
+                                borderBottom:
+                                  i < filteredAlumni.length - 1 ? "1px solid #c3eeaa" : "none",
+                              }}
+                            >
+                              <div className="flex flex-wrap items-center justify-between gap-2">
+                                <span className="text-xs font-semibold" style={{ color: "#52a822" }}>
+                                  ✓ Terpilih — {a.fullName}
+                                </span>
+                                {renderActionButtons(a)}
+                              </div>
+                            </td>
+                          </tr>
+                        )}
+                      </React.Fragment>
+                    );
+                  })
+                ) : (
+                  <tr>
+                    <td colSpan={5} className="px-5 py-10 text-center text-sm" style={{ color: "#a1acb8" }}>
+                      Tidak ada data alumni yang sesuai filter.
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
         </div>
-      </div>
+      )}
+
+      {/* TAB 3: SCHOLARSHIP DATABASE */}
+      {activeTab === "SCHOLARSHIPS" && <ScholarshipCatalogSection />}
 
       {/* Detail Alumni Modal */}
       {detailAlumni && (
@@ -509,10 +846,17 @@ export function AlumniDatabaseView({
           >
             <div className="px-6 py-4 border-b border-[#eceef1] flex items-center justify-between">
               <div>
-                <span className={`text-[11px] font-semibold px-2 py-0.5 rounded ${pathwayBadgeClass[detailAlumni.pathway]}`}>
-                  {detailAlumni.pathway} &middot; Angkatan {detailAlumni.graduationYear}
-                </span>
-                <h3 className="text-lg font-semibold mt-1" style={{ color: "#384551" }}>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className={`text-[11px] font-semibold px-2 py-0.5 rounded ${pathwayBadgeClass[detailAlumni.pathway]}`}>
+                    {detailAlumni.pathway} &middot; {getAlumniSubPathway(detailAlumni)}
+                  </span>
+                  <span className="text-[11px] font-semibold px-2 py-0.5 rounded bg-[#f5f5f9] text-[#566a7f]">
+                    {getAlumniCohort(detailAlumni)
+                      ? `Angkatan ${getAlumniCohort(detailAlumni)} (${detailAlumni.graduationYear})`
+                      : detailAlumni.graduationYear}
+                  </span>
+                </div>
+                <h3 className="text-lg font-semibold mt-1.5" style={{ color: "#384551" }}>
                   {detailAlumni.fullName}
                 </h3>
               </div>
@@ -618,7 +962,7 @@ export function AlumniDatabaseView({
 
             <form onSubmit={handleSave} className="p-6 overflow-y-auto space-y-4 text-sm">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
+                <div className="sm:col-span-2">
                   <label className="block text-xs font-medium uppercase tracking-wide mb-1.5" style={{ color: "#566a7f" }}>
                     Nama Lengkap Alumni *
                   </label>
@@ -633,14 +977,30 @@ export function AlumniDatabaseView({
                 </div>
                 <div>
                   <label className="block text-xs font-medium uppercase tracking-wide mb-1.5" style={{ color: "#566a7f" }}>
+                    Angkatan Ke- *
+                  </label>
+                  <select
+                    value={formCohort}
+                    onChange={(e) => handleCohortChange(Number(e.target.value))}
+                    className="sneat-input px-3.5 py-2.5 text-sm"
+                  >
+                    {Array.from({ length: 15 }, (_, idx) => idx + 1).map((n) => (
+                      <option key={n} value={n}>
+                        Angkatan {n} (Lulus {cohortToGraduationYear(n)})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-medium uppercase tracking-wide mb-1.5" style={{ color: "#566a7f" }}>
                     Tahun Lulus *
                   </label>
                   <input
                     type="text"
                     value={formYear}
-                    onChange={(e) => setFormYear(e.target.value)}
+                    onChange={(e) => handleYearChange(e.target.value)}
                     required
-                    placeholder="2025"
+                    placeholder="2026"
                     className="sneat-input px-3.5 py-2.5 text-sm"
                   />
                 </div>
@@ -673,6 +1033,37 @@ export function AlumniDatabaseView({
                 </div>
               </div>
 
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-medium uppercase tracking-wide mb-1.5" style={{ color: "#566a7f" }}>
+                    Sub-Jalur Seleksi *
+                  </label>
+                  <select
+                    value={formSubPathway}
+                    onChange={(e) => setFormSubPathway(e.target.value)}
+                    className="sneat-input px-3.5 py-2.5 text-sm"
+                  >
+                    {SUB_PATHWAY_OPTIONS.map((sp) => (
+                      <option key={sp} value={sp}>
+                        {sp}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-medium uppercase tracking-wide mb-1.5" style={{ color: "#566a7f" }}>
+                    Kota / Negara
+                  </label>
+                  <input
+                    type="text"
+                    value={formLocation}
+                    onChange={(e) => setFormLocation(e.target.value)}
+                    placeholder="Contoh: Depok, Jawa Barat"
+                    className="sneat-input px-3.5 py-2.5 text-sm"
+                  />
+                </div>
+              </div>
+
               <div>
                 <label className="block text-xs font-medium uppercase tracking-wide mb-1.5" style={{ color: "#566a7f" }}>
                   Nama Universitas / Institusi / Perusahaan *
@@ -682,7 +1073,7 @@ export function AlumniDatabaseView({
                   value={formInstitution}
                   onChange={(e) => setFormInstitution(e.target.value)}
                   required
-                  placeholder="Contoh: Universitas Indonesia / Universiti Malaya / PT ..."
+                  placeholder="Contoh: Universitas Indonesia (UI) / Universiti Malaya"
                   className="sneat-input px-3.5 py-2.5 text-sm"
                 />
               </div>
@@ -703,29 +1094,16 @@ export function AlumniDatabaseView({
                 </div>
                 <div>
                   <label className="block text-xs font-medium uppercase tracking-wide mb-1.5" style={{ color: "#566a7f" }}>
-                    Kota / Negara
+                    Email / No. HP Alumni
                   </label>
                   <input
                     type="text"
-                    value={formLocation}
-                    onChange={(e) => setFormLocation(e.target.value)}
-                    placeholder="Contoh: Depok, Jawa Barat"
+                    value={formContact}
+                    onChange={(e) => setFormContact(e.target.value)}
+                    placeholder="email@alumni.sch.id"
                     className="sneat-input px-3.5 py-2.5 text-sm"
                   />
                 </div>
-              </div>
-
-              <div>
-                <label className="block text-xs font-medium uppercase tracking-wide mb-1.5" style={{ color: "#566a7f" }}>
-                  Email / No. HP Alumni
-                </label>
-                <input
-                  type="text"
-                  value={formContact}
-                  onChange={(e) => setFormContact(e.target.value)}
-                  placeholder="email@alumni.sch.id"
-                  className="sneat-input px-3.5 py-2.5 text-sm"
-                />
               </div>
 
               <div>
@@ -736,7 +1114,7 @@ export function AlumniDatabaseView({
                   rows={2}
                   value={formNotes}
                   onChange={(e) => setFormNotes(e.target.value)}
-                  placeholder="Jalur masuk (SNBP/SNBT/Beasiswa), prestasi, dll."
+                  placeholder="Detail jalur (SIMAK UI / SMUP / Talent Scouting), prestasi, dll."
                   className="sneat-input px-3.5 py-2.5 text-sm"
                 />
               </div>
@@ -757,6 +1135,102 @@ export function AlumniDatabaseView({
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* Bulk CSV Import Modal (BK Only) */}
+      {showImportModal && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4"
+          style={{ background: "rgba(67, 89, 113, 0.45)" }}
+        >
+          <div
+            className="w-full max-w-2xl rounded-xl bg-white overflow-hidden flex flex-col max-h-[90vh]"
+            style={{ boxShadow: "0 8px 32px rgba(67, 89, 113, 0.25)" }}
+          >
+            <div className="px-6 py-4 border-b border-[#eceef1] flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <FileSpreadsheet className="w-5 h-5 text-[#696cff]" />
+                <h3 className="text-base font-semibold" style={{ color: "#384551" }}>
+                  Import Massal Data Alumni (CSV / Google Sheets)
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowImportModal(false)}
+                className="p-1.5 rounded-md text-[#697a8d] hover:bg-[#f5f5f9]"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-6 overflow-y-auto space-y-4 text-xs">
+              <div className="p-3.5 rounded-lg bg-[#f4f5ff] border border-[#dcdfff] flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <p style={{ color: "#384551" }}>
+                  Unduh template CSV atau tempel baris dari Google Sheets (format:{" "}
+                  <code>Nama, Tahun Lulus, Kelas, Jalur, Sub-Jalur, Kampus, Prodi, Lokasi</code>).
+                </p>
+                <button
+                  type="button"
+                  onClick={handleDownloadTemplate}
+                  className="px-3 py-1.5 rounded-md bg-white border border-[#696cff]/40 text-[#696cff] font-semibold shrink-0 hover:bg-[#e7e7ff]"
+                >
+                  Unduh Template CSV
+                </button>
+              </div>
+
+              <div>
+                <label className="block font-semibold uppercase tracking-wide mb-1.5" style={{ color: "#566a7f" }}>
+                  Unggah File .CSV atau Tempel Teks CSV / Tab-Separated
+                </label>
+                <input
+                  type="file"
+                  accept=".csv,.txt"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (!file) return;
+                    const reader = new FileReader();
+                    reader.onload = () => setCsvText(String(reader.result || ""));
+                    reader.readAsText(file);
+                  }}
+                  className="block w-full text-xs text-[#566a7f] mb-2 file:mr-3 file:py-1.5 file:px-3 file:rounded-md file:border file:border-[#d9dee3] file:bg-[#f5f5f9] file:font-semibold"
+                />
+                <textarea
+                  rows={7}
+                  value={csvText}
+                  onChange={(e) => setCsvText(e.target.value)}
+                  placeholder="Nama Alumni,2026,XII F1,PTN,SNBP,Universitas Indonesia (UI),S1 Kedokteran,Depok"
+                  className="sneat-input px-3.5 py-2.5 text-xs font-mono"
+                />
+              </div>
+
+              <div className="flex items-center justify-between pt-2 border-t border-[#eceef1]">
+                <span className="font-semibold" style={{ color: parsedCsvPreview.length > 0 ? "#52a822" : "#8592a3" }}>
+                  {parsedCsvPreview.length > 0
+                    ? `✓ ${parsedCsvPreview.length} baris alumni siap diimpor ke database`
+                    : "Menunggu input CSV yang valid..."}
+                </span>
+
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setShowImportModal(false)}
+                    className="px-4 py-2 rounded-md border border-[#d9dee3] font-medium text-[#566a7f] hover:bg-[#f5f5f9]"
+                  >
+                    Batal
+                  </button>
+                  <button
+                    type="button"
+                    disabled={parsedCsvPreview.length === 0 || isImporting}
+                    onClick={handleBulkSubmit}
+                    className="sneat-btn-primary px-4 py-2 rounded-md font-semibold disabled:opacity-50"
+                  >
+                    {isImporting ? "Mengimpor..." : `Import ${parsedCsvPreview.length} Alumni`}
+                  </button>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       )}

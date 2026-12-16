@@ -206,12 +206,14 @@ export function buildHorizontalBarOption({
   data,
   xAxisTitle = "JUMLAH",
   isMobile = false,
+  preserveOrder = false,
 }: {
   data: CountDatum[];
   xAxisTitle?: string;
   isMobile?: boolean;
+  preserveOrder?: boolean;
 }): EChartsOption {
-  const ordered = [...data].sort((a, b) => a.value - b.value);
+  const ordered = preserveOrder ? [...data] : [...data].sort((a, b) => a.value - b.value);
   if (ordered.length === 0) {
     return {
       title: {
@@ -348,6 +350,92 @@ export function buildMultiSeriesLineOption({
         fontSize: 10,
         fontWeight: "bold",
         color: s.color,
+        formatter: (params: { value?: unknown }) => {
+          const val = Number(params.value || 0);
+          return val > 0 ? String(val) : "";
+        },
+      },
+      data: s.values,
+    })),
+  };
+}
+
+export interface BarSeriesInput {
+  name: string;
+  values: number[];
+  color: string;
+  stack?: string;
+}
+
+export function buildGroupedBarOption({
+  xLabels,
+  seriesList,
+  xAxisTitle,
+  yAxisTitle = "JUMLAH",
+  isMobile = false,
+}: {
+  xLabels: string[];
+  seriesList: BarSeriesInput[];
+  xAxisTitle?: string;
+  yAxisTitle?: string;
+  isMobile?: boolean;
+}): EChartsOption {
+  return {
+    tooltip: {
+      trigger: "axis",
+      axisPointer: { type: "shadow" },
+    },
+    legend: {
+      type: "scroll",
+      top: 0,
+      textStyle: { fontSize: isMobile ? 10 : 11, color: "#566a7f" },
+    },
+    grid: {
+      top: 40,
+      right: 16,
+      bottom: xAxisTitle ? 48 : 30,
+      left: 14,
+      containLabel: true,
+    },
+    xAxis: {
+      type: "category",
+      name: xAxisTitle,
+      nameLocation: "middle",
+      nameGap: 30,
+      nameTextStyle: { fontSize: 11, fontWeight: "bold", color: "#566a7f" },
+      data: xLabels,
+      axisLine: { lineStyle: { color: "#d9dee3" } },
+      axisLabel: {
+        color: "#384551",
+        fontSize: isMobile ? 10 : 11,
+        fontWeight: 600,
+        interval: 0,
+        rotate: xLabels.length > 7 || isMobile ? 20 : 0,
+      },
+    },
+    yAxis: {
+      type: "value",
+      name: yAxisTitle,
+      nameTextStyle: { fontSize: 10, fontWeight: "bold", color: "#8592a3" },
+      minInterval: 1,
+      splitLine: { lineStyle: { color: "#eceef1" } },
+      axisLabel: { color: "#697a8d", fontSize: 11 },
+    },
+    series: seriesList.map((s) => ({
+      name: s.name,
+      type: "bar",
+      stack: s.stack,
+      barMaxWidth: 26,
+      itemStyle: {
+        color: s.color,
+        borderRadius: s.stack ? [0, 0, 0, 0] : [4, 4, 0, 0],
+      },
+      label: {
+        show: !s.stack,
+        position: "top",
+        fontSize: 10,
+        fontWeight: "bold",
+        color: "#384551",
         formatter: (params: { value?: unknown }) => {
           const val = Number(params.value || 0);
           return val > 0 ? String(val) : "";

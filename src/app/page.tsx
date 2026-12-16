@@ -467,6 +467,30 @@ export default function HomePage() {
                     showToast("Gagal terhubung ke server.", true);
                   }
                 }}
+                onBulkImportAlumni={async (records) => {
+                  try {
+                    const res = await fetch("/api/alumni/bulk", {
+                      method: "POST",
+                      headers: { "Content-Type": "application/json" },
+                      body: JSON.stringify({ records }),
+                    });
+                    const json = (await res.json()) as {
+                      error?: string;
+                      alumni?: AlumniRecord[];
+                      count?: number;
+                    };
+                    if (!res.ok || !json.alumni) {
+                      showToast(json.error || "Gagal mengimpor CSV alumni.", true);
+                      return false;
+                    }
+                    setAlumni((prev) => [...json.alumni!, ...prev]);
+                    showToast(`${json.count ?? json.alumni.length} data alumni berhasil diimpor.`);
+                    return true;
+                  } catch {
+                    showToast("Gagal terhubung ke server.", true);
+                    return false;
+                  }
+                }}
                 onDeleteAlumni={async (id) => {
                   try {
                     const res = await fetch(`/api/alumni/${id}`, { method: "DELETE" });

@@ -1,6 +1,12 @@
 import { NextResponse } from "next/server";
 import { sbDelete, sbInsert, sbUpdate } from "@/lib/supabase-rest";
 import { getSessionUser } from "@/lib/auth";
+import {
+  getAlumniCohort,
+  parseAlumniNotes,
+  serializeAlumniNotes,
+} from "@/lib/alumni-analytics";
+import { AlumniPathway } from "@/types";
 
 interface DbAlumniRow {
   id: string;
@@ -36,6 +42,8 @@ export async function PUT(
       location?: string;
       contact?: string;
       notes?: string;
+      subPathway?: string;
+      cohort?: number;
     };
     const lastClass = String(body.lastClass || "").trim();
     if (lastClass) {
@@ -45,6 +53,12 @@ export async function PUT(
         { onConflict: "class_name", ignoreDuplicates: true }
       );
     }
+
+    const serializedNotes = serializeAlumniNotes(
+      body.subPathway,
+      body.notes,
+      body.cohort
+    );
 
     const updatedRows = await sbUpdate<DbAlumniRow>(
       "alumni_records",
@@ -58,7 +72,7 @@ export async function PUT(
         major_or_role: String(body.majorOrRole || "").trim(),
         location: String(body.location || "Indonesia").trim(),
         contact: body.contact || null,
-        notes: body.notes || null,
+        notes: serializedNotes,
       }
     );
 
@@ -70,18 +84,31 @@ export async function PUT(
       );
     }
 
+    const updatedPathway = updated.pathway as AlumniPathway;
+    const parsed = parseAlumniNotes(
+      updated.notes ?? undefined,
+      updatedPathway,
+      updated.institution
+    );
+
     return NextResponse.json({
       alumni: {
         id: updated.id,
         fullName: updated.full_name,
         graduationYear: updated.graduation_year,
         lastClass: updated.last_class,
-        pathway: updated.pathway,
+        pathway: updatedPathway,
         institution: updated.institution,
         majorOrRole: updated.major_or_role,
         location: updated.location ?? "Indonesia",
         contact: updated.contact ?? undefined,
-        notes: updated.notes ?? undefined,
+        notes: parsed.cleanNotes || undefined,
+        subPathway: parsed.subPathway,
+        cohort:
+          getAlumniCohort({
+            graduationYear: updated.graduation_year,
+            notes: updated.notes ?? undefined,
+          }) ?? undefined,
       },
     });
   } catch (err) {

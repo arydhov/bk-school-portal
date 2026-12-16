@@ -43,6 +43,20 @@ export interface AlumniRecord {
   location: string;
   contact?: string;
   notes?: string;
+  subPathway?: string;
+  cohort?: number;
+}
+
+export interface ScholarshipRecord {
+  id: string;
+  number: number;
+  provider: string;
+  programName: string;
+  degreeLevel: string;
+  countryOrRegion: string;
+  websiteUrl?: string;
+  websiteLabel: string;
+  notes?: string;
 }
 
 export interface EvidencePhoto {

@@ -1,6 +1,12 @@
 import { NextResponse } from "next/server";
 import { sbInsert } from "@/lib/supabase-rest";
 import { getSessionUser } from "@/lib/auth";
+import {
+  getAlumniCohort,
+  parseAlumniNotes,
+  serializeAlumniNotes,
+} from "@/lib/alumni-analytics";
+import { AlumniPathway } from "@/types";
 
 interface DbAlumniRow {
   id: string;
@@ -32,6 +38,8 @@ export async function POST(req: Request) {
       location?: string;
       contact?: string;
       notes?: string;
+      subPathway?: string;
+      cohort?: number;
     };
     const lastClass = String(body.lastClass || "").trim();
     if (lastClass) {
@@ -42,6 +50,12 @@ export async function POST(req: Request) {
       );
     }
 
+    const serializedNotes = serializeAlumniNotes(
+      body.subPathway,
+      body.notes,
+      body.cohort
+    );
+
     const [created] = await sbInsert<DbAlumniRow>("alumni_records", {
       full_name: String(body.fullName || "").trim(),
       graduation_year: String(body.graduationYear || "").trim(),
@@ -51,9 +65,16 @@ export async function POST(req: Request) {
       major_or_role: String(body.majorOrRole || "").trim(),
       location: String(body.location || "Indonesia").trim(),
       contact: body.contact || null,
-      notes: body.notes || null,
+      notes: serializedNotes,
       created_by: sessionUser.id,
     });
+
+    const createdPathway = created.pathway as AlumniPathway;
+    const parsed = parseAlumniNotes(
+      created.notes ?? undefined,
+      createdPathway,
+      created.institution
+    );
 
     return NextResponse.json({
       alumni: {
@@ -61,12 +82,18 @@ export async function POST(req: Request) {
         fullName: created.full_name,
         graduationYear: created.graduation_year,
         lastClass: created.last_class,
-        pathway: created.pathway,
+        pathway: createdPathway,
         institution: created.institution,
         majorOrRole: created.major_or_role,
         location: created.location ?? "Indonesia",
         contact: created.contact ?? undefined,
-        notes: created.notes ?? undefined,
+        notes: parsed.cleanNotes || undefined,
+        subPathway: parsed.subPathway,
+        cohort:
+          getAlumniCohort({
+            graduationYear: created.graduation_year,
+            notes: created.notes ?? undefined,
+          }) ?? undefined,
       },
     });
   } catch (err) {
