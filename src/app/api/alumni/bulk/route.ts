@@ -1,8 +1,10 @@
 import { NextResponse } from "next/server";
-import { sbInsert } from "@/lib/supabase-rest";
+import { sbInsert, sbSelect } from "@/lib/supabase-rest";
 import { getSessionUser } from "@/lib/auth";
 import {
   getAlumniCohort,
+  normalizeCampusShortName,
+  normalizeStudentNameKey,
   parseAlumniNotes,
   serializeAlumniNotes,
 } from "@/lib/alumni-analytics";
@@ -62,7 +64,11 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Akses ditolak." }, { status: 403 });
     }
 
-    const body = (await req.json()) as { records?: BulkAlumniInput[] };
+    const body = (await req.json()) as {
+      records?: BulkAlumniInput[];
+      skipDuplicates?: boolean;
+    };
+    const skipDuplicates = body.skipDuplicates !== false;
     const records = Array.isArray(body.records) ? body.records.slice(0, 500) : [];
     if (records.length === 0) {
       return NextResponse.json(
@@ -71,8 +77,45 @@ export async function POST(req: Request) {
       );
     }
 
+    const seenKeys = new Set<string>();
+    if (skipDuplicates) {
+      const existingRows = await sbSelect<{
+        full_name: string;
+        institution: string;
+      }>("alumni_records", "select=full_name,institution");
+      for (const row of existingRows) {
+        const key = `${normalizeStudentNameKey(row.full_name)}::${normalizeCampusShortName(row.institution).toUpperCase()}`;
+        seenKeys.add(key);
+      }
+    }
+
+    const validRecords = records.filter(
+      (r) => r.fullName?.trim() && r.institution?.trim() && r.majorOrRole?.trim()
+    );
+    const dedupedRecords: BulkAlumniInput[] = [];
+    let skippedDuplicates = 0;
+
+    for (const r of validRecords) {
+      const key = `${normalizeStudentNameKey(String(r.fullName))}` +
+        `::${normalizeCampusShortName(String(r.institution)).toUpperCase()}`;
+      if (skipDuplicates && seenKeys.has(key)) {
+        skippedDuplicates++;
+        continue;
+      }
+      seenKeys.add(key);
+      dedupedRecords.push(r);
+    }
+
+    if (dedupedRecords.length === 0) {
+      return NextResponse.json({
+        alumni: [],
+        count: 0,
+        skippedDuplicates,
+      });
+    }
+
     const uniqueClasses = Array.from(
-      new Set(records.map((r) => String(r.lastClass || "").trim()).filter(Boolean))
+      new Set(dedupedRecords.map((r) => String(r.lastClass || "").trim()).filter(Boolean))
     );
     if (uniqueClasses.length > 0) {
       await sbInsert(
@@ -85,36 +128,27 @@ export async function POST(req: Request) {
       );
     }
 
-    const insertPayload = records
-      .filter((r) => r.fullName?.trim() && r.institution?.trim() && r.majorOrRole?.trim())
-      .map((r) => {
-        const pathway = normalizePathwayInput(r.pathway);
-        const year = String(r.graduationYear || "2026").trim();
-        const serializedNotes = serializeAlumniNotes(
-          r.subPathway,
-          r.notes,
-          r.cohort
-        );
-        return {
-          full_name: String(r.fullName || "").trim(),
-          graduation_year: year,
-          last_class: String(r.lastClass || "XII F1").trim(),
-          pathway,
-          institution: String(r.institution || "").trim(),
-          major_or_role: String(r.majorOrRole || "").trim(),
-          location: String(r.location || "Indonesia").trim(),
-          contact: r.contact?.trim() || null,
-          notes: serializedNotes,
-          created_by: sessionUser.id,
-        };
-      });
-
-    if (insertPayload.length === 0) {
-      return NextResponse.json(
-        { error: "Pastikan kolom Nama, Institusi, dan Jurusan terisi." },
-        { status: 400 }
+    const insertPayload = dedupedRecords.map((r) => {
+      const pathway = normalizePathwayInput(r.pathway);
+      const year = String(r.graduationYear || "2026").trim();
+      const serializedNotes = serializeAlumniNotes(
+        r.subPathway,
+        r.notes,
+        r.cohort
       );
-    }
+      return {
+        full_name: String(r.fullName || "").trim(),
+        graduation_year: year,
+        last_class: String(r.lastClass || "XII F1").trim(),
+        pathway,
+        institution: String(r.institution || "").trim(),
+        major_or_role: String(r.majorOrRole || "").trim(),
+        location: String(r.location || "Indonesia").trim(),
+        contact: r.contact?.trim() || null,
+        notes: serializedNotes,
+        created_by: sessionUser.id,
+      };
+    });
 
     const createdRows = await sbInsert<DbAlumniRow>("alumni_records", insertPayload);
 
@@ -145,7 +179,11 @@ export async function POST(req: Request) {
       };
     });
 
-    return NextResponse.json({ alumni: mapped, count: mapped.length });
+    return NextResponse.json({
+      alumni: mapped,
+      count: mapped.length,
+      skippedDuplicates,
+    });
   } catch (err) {
     console.error("[POST /api/alumni/bulk]", err);
     return NextResponse.json(

@@ -141,19 +141,99 @@ export function normalizeCampusShortName(institution: string): string {
   if (u.includes("NEGERI SURABAYA") || /\bUNESA\b/.test(u)) return "UNESA";
   if (u.includes("NEGERI JAKARTA") || /\bUNJ\b/.test(u)) return "UNJ";
   if (u.includes("PENDIDIKAN INDONESIA") || /\bUPI\b/.test(u)) return "UPI";
+  if (u.includes("UDAYANA") || /\bUNUD\b/.test(u)) return "UDAYANA (UNUD)";
   if (u.includes("BINUS") || u.includes("BINA NUSANTARA")) return "BINUS";
   if (u.includes("TELKOM")) return "Telkom Univ";
   if (u.includes("TRISAKTI")) return "Trisakti";
   if (u.includes("PRASETIYA MULYA") || u.includes("PRASETYA MULYA")) return "Prasetiya Mulya";
   if (u.includes("PELITA HARAPAN") || /\bUPH\b/.test(u)) return "UPH";
   if (u.includes("MULTIMEDIA NUSANTARA") || /\bUMN\b/.test(u)) return "UMN";
-  if (u.includes("UNIVERSITI MALAYA")) return "Universiti Malaya";
-  if (u.includes("TEKNOLOGI MALAYSIA") || /\bUTM\b/.test(u)) return "UTM Malaysia";
+  if (u.includes("UNIVERSITI MALAYA") || u === "UNIV. MALAYA") return "Universiti Malaya";
+  if (u.includes("PUTRA MALAYA") || u.includes("PUTRA MALAYSIA")) return "UPM Malaysia";
+  if (u.includes("UTARA MALAYA") || u.includes("UTARA MALAYSIA")) return "UUM Malaysia";
+  if (u.includes("TEKNOLOGI MALAYA") || u.includes("TEKNOLOGI MALAYSIA") || /\bUTM\b/.test(u)) return "UTM Malaysia";
   if (u.includes("TAYLOR")) return "Taylor's Univ";
-  if (u.includes("RITSUMEIKAN") || u.includes("RISUMEIKAN") || u.includes("APU")) return "Ritsumeikan APU";
+  if ((u.includes("RITSUMEIKAN") || u.includes("RISUMEIKAN") || u.includes("APU")) && !u.includes("MALAYSIA")) return "Ritsumeikan APU";
   if (u.includes("STAN")) return "PKN STAN";
   if (u.includes("IPDN")) return "IPDN";
   return raw.replace(/\s*\([^)]*\)\s*/g, "").trim() || raw;
+}
+
+export type DedupeFilterMode = "EXACT_CAMPUS" | "STRICT_STUDENT" | "RAW";
+
+export function normalizeStudentNameKey(fullName: string): string {
+  return fullName.trim().toLowerCase().replace(/\s+/g, " ");
+}
+
+export interface DuplicateStudentSummary {
+  totalEntries: number;
+  hasSameCampusDupe: boolean;
+  campuses: string[];
+}
+
+export function analyzeAlumniDuplicates(records: AlumniRecord[]): {
+  byStudentName: Map<string, DuplicateStudentSummary>;
+  duplicateStudentCount: number;
+  extraRowsCount: number;
+  exactSameCampusRowsCount: number;
+} {
+  const grouped = new Map<string, AlumniRecord[]>();
+  for (const r of records) {
+    const key = normalizeStudentNameKey(r.fullName);
+    if (!key) continue;
+    const list = grouped.get(key) || [];
+    list.push(r);
+    grouped.set(key, list);
+  }
+
+  const byStudentName = new Map<string, DuplicateStudentSummary>();
+  let duplicateStudentCount = 0;
+  let extraRowsCount = 0;
+  let exactSameCampusRowsCount = 0;
+
+  for (const [key, list] of grouped.entries()) {
+    const campuses = list.map((x) => normalizeCampusShortName(x.institution));
+    const uniqueCampuses = new Set(campuses);
+    const hasSameCampusDupe = uniqueCampuses.size < list.length;
+    byStudentName.set(key, {
+      totalEntries: list.length,
+      hasSameCampusDupe,
+      campuses: Array.from(uniqueCampuses),
+    });
+    if (list.length > 1) {
+      duplicateStudentCount++;
+      extraRowsCount += list.length - 1;
+      if (hasSameCampusDupe) {
+        exactSameCampusRowsCount += list.length - uniqueCampuses.size;
+      }
+    }
+  }
+
+  return {
+    byStudentName,
+    duplicateStudentCount,
+    extraRowsCount,
+    exactSameCampusRowsCount,
+  };
+}
+
+export function dedupeAlumniRecords(
+  records: AlumniRecord[],
+  mode: DedupeFilterMode
+): AlumniRecord[] {
+  if (mode === "RAW") return records;
+  const seen = new Set<string>();
+  const out: AlumniRecord[] = [];
+  for (const r of records) {
+    const nameKey = normalizeStudentNameKey(r.fullName);
+    const campusKey = normalizeCampusShortName(r.institution).toUpperCase();
+    const key = mode === "STRICT_STUDENT" ? nameKey : `${nameKey}::${campusKey}`;
+    if (!seen.has(key)) {
+      seen.add(key);
+      out.push(r);
+    }
+  }
+  return out;
 }
 
 export function normalizeOverseasCountry(location: string): string {
@@ -319,28 +399,76 @@ export const HISTORICAL_CAMPUS_DRILLDOWNS: HistoricalCampusBreakdown[] = [
   },
 ];
 
-export const HISTORICAL_TOP_CAMPUSES_1_10 = [
-  { name: "UNDIP", value: 46 },
-  { name: "UB", value: 42 },
-  { name: "UI", value: 35 },
-  { name: "UNPAD", value: 32 },
-  { name: "ITS", value: 16 },
-  { name: "UGM", value: 14 },
-  { name: "IPB", value: 14 },
-  { name: "ITB", value: 13 },
-  { name: "UPN JKT", value: 10 },
-  { name: "UNAIR", value: 10 },
-  { name: "UNNES", value: 10 },
-  { name: "UNSOED", value: 8 },
-  { name: "UNESA", value: 5 },
-  { name: "UPN YOGYA", value: 5 },
-  { name: "ISI YOGYA", value: 5 },
-  { name: "UNS", value: 5 },
-  { name: "UNJ", value: 4 },
-  { name: "Universiti Malaya", value: 3 },
-  { name: "UPI", value: 3 },
-  { name: "UNAND", value: 3 },
+export interface HistoricalTopCampusEntry {
+  rank: number;
+  name: string;
+  raw: number;
+  clean: number;
+  uniqueStudent: number;
+}
+
+export const HISTORICAL_DUPLICATE_AUDIT = {
+  rawParsedRows: 320,
+  sheetSummaryTotal: 322,
+  cleanSeatsTotal: 302,
+  uniqueStudentsTotal: 298,
+  exactDuplicatesRemoved: 18,
+  multiCampusStudentsCount: 4,
+  ptsRawTotal: 17,
+  ptsCleanTotal: 16,
+};
+
+export const HISTORICAL_ALL_CAMPUSES_1_10: HistoricalTopCampusEntry[] = [
+  { rank: 1, name: "UNDIP", raw: 46, clean: 42, uniqueStudent: 41 },
+  { rank: 2, name: "UB", raw: 42, clean: 41, uniqueStudent: 41 },
+  { rank: 3, name: "UI", raw: 35, clean: 32, uniqueStudent: 31 },
+  { rank: 4, name: "UNPAD", raw: 32, clean: 32, uniqueStudent: 32 },
+  { rank: 5, name: "ITS", raw: 16, clean: 15, uniqueStudent: 15 },
+  { rank: 6, name: "IPB", raw: 14, clean: 14, uniqueStudent: 13 },
+  { rank: 7, name: "UGM", raw: 14, clean: 13, uniqueStudent: 13 },
+  { rank: 8, name: "ITB", raw: 13, clean: 11, uniqueStudent: 11 },
+  { rank: 9, name: "UNNES", raw: 10, clean: 9, uniqueStudent: 9 },
+  { rank: 10, name: "UPN JKT", raw: 10, clean: 9, uniqueStudent: 9 },
+  { rank: 11, name: "UNAIR", raw: 9, clean: 9, uniqueStudent: 9 },
+  { rank: 12, name: "UNSOED", raw: 8, clean: 8, uniqueStudent: 8 },
+  { rank: 13, name: "ISI YOGYA", raw: 5, clean: 5, uniqueStudent: 5 },
+  { rank: 14, name: "UIN JKT", raw: 5, clean: 5, uniqueStudent: 5 },
+  { rank: 15, name: "UNESA", raw: 5, clean: 5, uniqueStudent: 5 },
+  { rank: 16, name: "UPN YOGYA", raw: 5, clean: 5, uniqueStudent: 5 },
+  { rank: 17, name: "UNS", raw: 4, clean: 4, uniqueStudent: 4 },
+  { rank: 18, name: "UNJ", raw: 4, clean: 3, uniqueStudent: 3 },
+  { rank: 19, name: "POLBAN BDG", raw: 3, clean: 3, uniqueStudent: 3 },
+  { rank: 20, name: "UDAYANA (UNUD)", raw: 3, clean: 3, uniqueStudent: 3 },
+  { rank: 21, name: "UNAND", raw: 3, clean: 3, uniqueStudent: 3 },
+  { rank: 22, name: "Universiti Malaya", raw: 3, clean: 3, uniqueStudent: 3 },
+  { rank: 23, name: "UPI", raw: 3, clean: 2, uniqueStudent: 1 },
+  { rank: 24, name: "Ritsumeikan APU (JPN)", raw: 2, clean: 2, uniqueStudent: 2 },
+  { rank: 25, name: "UNSIYAH", raw: 2, clean: 2, uniqueStudent: 2 },
+  { rank: 26, name: "UPM Malaysia", raw: 2, clean: 2, uniqueStudent: 2 },
+  { rank: 27, name: "UPN JATIM", raw: 2, clean: 2, uniqueStudent: 2 },
+  { rank: 28, name: "UNHAS", raw: 2, clean: 1, uniqueStudent: 1 },
+  { rank: 29, name: "UTM Malaysia", raw: 2, clean: 1, uniqueStudent: 1 },
+  { rank: 30, name: "APU Malaysia", raw: 1, clean: 1, uniqueStudent: 1 },
+  { rank: 31, name: "BP3 PILOT BWI", raw: 1, clean: 1, uniqueStudent: 1 },
+  { rank: 32, name: "Harbin Inst. of Tech", raw: 1, clean: 1, uniqueStudent: 1 },
+  { rank: 33, name: "POLTEKKES KEMENKES", raw: 1, clean: 1, uniqueStudent: 1 },
+  { rank: 34, name: "Program Ausbildung", raw: 1, clean: 1, uniqueStudent: 1 },
+  { rank: 35, name: "UNTIRTA", raw: 1, clean: 1, uniqueStudent: 1 },
+  { rank: 36, name: "STP BDG", raw: 1, clean: 1, uniqueStudent: 1 },
+  { rank: 37, name: "STP NHI", raw: 1, clean: 1, uniqueStudent: 1 },
+  { rank: 38, name: "STPI", raw: 1, clean: 1, uniqueStudent: 1 },
+  { rank: 39, name: "UIN YOGYA", raw: 1, clean: 1, uniqueStudent: 1 },
+  { rank: 40, name: "Univ. Negeri Malang (UM)", raw: 1, clean: 1, uniqueStudent: 1 },
+  { rank: 41, name: "UNILA", raw: 1, clean: 1, uniqueStudent: 1 },
+  { rank: 42, name: "UNSRI", raw: 1, clean: 1, uniqueStudent: 1 },
+  { rank: 43, name: "UNTAN", raw: 1, clean: 1, uniqueStudent: 1 },
+  { rank: 44, name: "UUM Malaysia", raw: 1, clean: 1, uniqueStudent: 1 },
+  { rank: 45, name: "Xiamen Univ. Malaysia", raw: 1, clean: 1, uniqueStudent: 1 },
 ];
+
+export const HISTORICAL_TOP_CAMPUSES_1_10 = HISTORICAL_ALL_CAMPUSES_1_10.slice(0, 15).map(
+  (c) => ({ name: c.name, value: c.clean })
+);
 
 export const HISTORICAL_STUDY_ABROAD_COUNTRIES = [
   { name: "Malaysia", value: 19 },

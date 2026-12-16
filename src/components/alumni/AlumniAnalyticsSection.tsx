@@ -3,13 +3,17 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { AlumniRecord } from "@/types";
 import {
+  DedupeFilterMode,
+  HISTORICAL_ALL_CAMPUSES_1_10,
   HISTORICAL_CAMPUS_DRILLDOWNS,
   HISTORICAL_COHORT_ACCEPTANCE,
+  HISTORICAL_DUPLICATE_AUDIT,
   HISTORICAL_PTN_BY_COHORT,
   HISTORICAL_PTS_ANGKATAN_9,
   HISTORICAL_STUDY_ABROAD_COUNTRIES,
   HISTORICAL_STUDY_ABROAD_UNIVS,
-  HISTORICAL_TOP_CAMPUSES_1_10,
+  analyzeAlumniDuplicates,
+  dedupeAlumniRecords,
   getAlumniCohort,
   getAlumniSubPathway,
   normalizeCampusShortName,
@@ -30,14 +34,14 @@ import { ChartCard } from "@/components/charts/EChartCanvas";
 import {
   Archive,
   Award,
-  BarChart3,
   Building2,
   Database,
   Filter,
-  Globe,
   GraduationCap,
   Info,
   Printer,
+  Search,
+  ShieldCheck,
   TrendingUp,
 } from "lucide-react";
 
@@ -50,11 +54,14 @@ type AbPtsView = "ABROAD_UNIV" | "PTS_UNIV";
 
 export function AlumniAnalyticsSection({ alumni }: AlumniAnalyticsSectionProps) {
   const [sourceMode, setSourceMode] = useState<AnalyticsSourceMode>("ARCHIVE");
+  const [dedupeMode, setDedupeMode] = useState<DedupeFilterMode>("EXACT_CAMPUS");
   const [selectedCampusCode, setSelectedCampusCode] = useState<string>("UI");
   const [selectedLiveCampus, setSelectedLiveCampus] = useState<string>("");
   const [abPtsView, setAbPtsView] = useState<AbPtsView>("ABROAD_UNIV");
   const [liveCohortFilter, setLiveCohortFilter] = useState<string>("ALL");
   const [livePathwayFilter, setLivePathwayFilter] = useState<string>("ALL");
+  const [campusSearch, setCampusSearch] = useState<string>("");
+  const [showAllCampusesTable, setShowAllCampusesTable] = useState<boolean>(false);
   const [isMobile, setIsMobile] = useState<boolean>(false);
 
   useEffect(() => {
@@ -64,7 +71,57 @@ export function AlumniAnalyticsSection({ alumni }: AlumniAnalyticsSectionProps) 
     return () => window.removeEventListener("resize", check);
   }, []);
 
-  // ========================== ARCHIVE DATA OPTIONS ==========================
+  // ========================== ARCHIVE DATA COMPUTATION ==========================
+  const archiveTopCampusesSorted = useMemo(() => {
+    return [...HISTORICAL_ALL_CAMPUSES_1_10]
+      .map((c) => ({
+        ...c,
+        activeCount:
+          dedupeMode === "RAW"
+            ? c.raw
+            : dedupeMode === "STRICT_STUDENT"
+              ? c.uniqueStudent
+              : c.clean,
+      }))
+      .sort((a, b) => b.activeCount - a.activeCount || a.rank - b.rank);
+  }, [dedupeMode]);
+
+  const filteredArchiveCampusTable = useMemo(() => {
+    const q = campusSearch.toLowerCase().trim();
+    const base = q
+      ? archiveTopCampusesSorted.filter((c) => c.name.toLowerCase().includes(q))
+      : archiveTopCampusesSorted;
+    return showAllCampusesTable || q ? base : base.slice(0, 15);
+  }, [archiveTopCampusesSorted, campusSearch, showAllCampusesTable]);
+
+  const archiveTop10Option = useMemo(
+    () =>
+      buildHorizontalBarOption({
+        data: archiveTopCampusesSorted.slice(0, 10).map((item, i) => ({
+          name: `#${i + 1} ${item.name}`,
+          value: item.activeCount,
+          color: GS_PALETTE[i % GS_PALETTE.length],
+        })),
+        xAxisTitle: "JUMLAH ALUMNI",
+        isMobile,
+      }),
+    [archiveTopCampusesSorted, isMobile]
+  );
+
+  const archiveLongTailCampusesOption = useMemo(
+    () =>
+      buildHorizontalBarOption({
+        data: archiveTopCampusesSorted.slice(10, 26).map((item, i) => ({
+          name: `#${i + 11} ${item.name}`,
+          value: item.activeCount,
+          color: GS_PALETTE[(i + 2) % GS_PALETTE.length],
+        })),
+        xAxisTitle: "JUMLAH ALUMNI",
+        isMobile,
+      }),
+    [archiveTopCampusesSorted, isMobile]
+  );
+
   const archivePtnTotalOption = useMemo(
     () =>
       buildVerticalBarOption({
@@ -202,20 +259,6 @@ export function AlumniAnalyticsSection({ alumni }: AlumniAnalyticsSectionProps) 
     [activeArchiveCampus, isMobile]
   );
 
-  const archiveTopCampusesOption = useMemo(
-    () =>
-      buildHorizontalBarOption({
-        data: HISTORICAL_TOP_CAMPUSES_1_10.slice(0, 15).map((item, i) => ({
-          name: item.name,
-          value: item.value,
-          color: GS_PALETTE[i % GS_PALETTE.length],
-        })),
-        xAxisTitle: "TOTAL ALUMNI",
-        isMobile,
-      }),
-    [isMobile]
-  );
-
   const archiveChannelPieOption = useMemo(
     () =>
       buildPieOption({
@@ -245,8 +288,10 @@ export function AlumniAnalyticsSection({ alumni }: AlumniAnalyticsSectionProps) 
   );
 
   const archiveAbroadOrPtsOpt = useMemo(() => {
-    const source =
-      abPtsView === "ABROAD_UNIV" ? HISTORICAL_STUDY_ABROAD_UNIVS : HISTORICAL_PTS_ANGKATAN_9;
+    const ptsData = HISTORICAL_PTS_ANGKATAN_9.map((d) =>
+      d.name === "BINUS University" && dedupeMode !== "RAW" ? { ...d, value: 7 } : d
+    );
+    const source = abPtsView === "ABROAD_UNIV" ? HISTORICAL_STUDY_ABROAD_UNIVS : ptsData;
     return buildHorizontalBarOption({
       data: source.slice(0, 12).map((d, i) => ({
         name: d.name,
@@ -256,12 +301,14 @@ export function AlumniAnalyticsSection({ alumni }: AlumniAnalyticsSectionProps) 
       xAxisTitle: "JUMLAH ALUMNI",
       isMobile,
     });
-  }, [abPtsView, isMobile]);
+  }, [abPtsView, dedupeMode, isMobile]);
 
   const archiveAcceptancePctOpt = useMemo(
     () =>
       buildMultiSeriesLineOption({
-        xLabels: HISTORICAL_COHORT_ACCEPTANCE.map((r) => `Akt ${r.angkatan.replace("Angkatan ", "")}`),
+        xLabels: HISTORICAL_COHORT_ACCEPTANCE.map(
+          (r) => `Akt ${r.angkatan.replace("Angkatan ", "")}`
+        ),
         seriesList: [
           {
             name: "Total Siswa",
@@ -288,7 +335,9 @@ export function AlumniAnalyticsSection({ alumni }: AlumniAnalyticsSectionProps) 
   );
 
   const archiveIpaIpsOpt = useMemo(() => {
-    const withTrack = HISTORICAL_COHORT_ACCEPTANCE.filter((r) => r.ipa !== null && r.ips !== null);
+    const withTrack = HISTORICAL_COHORT_ACCEPTANCE.filter(
+      (r) => r.ipa !== null && r.ips !== null
+    );
     return buildGroupedBarOption({
       xLabels: withTrack.map((r) => `Akt ${r.angkatan.replace("Angkatan ", "")}`),
       seriesList: [
@@ -302,23 +351,30 @@ export function AlumniAnalyticsSection({ alumni }: AlumniAnalyticsSectionProps) 
   }, [isMobile]);
 
   // ========================== LIVE DATABASE COMPUTATION ==========================
+  const liveDuplicateSummary = useMemo(() => analyzeAlumniDuplicates(alumni), [alumni]);
+
+  const dedupedLiveAlumni = useMemo(
+    () => dedupeAlumniRecords(alumni, dedupeMode),
+    [alumni, dedupeMode]
+  );
+
   const liveCohorts = useMemo(() => {
     const nums = new Set<number>();
-    for (const a of alumni) {
+    for (const a of dedupedLiveAlumni) {
       const c = getAlumniCohort(a);
       if (c) nums.add(c);
     }
     return Array.from(nums).sort((a, b) => a - b);
-  }, [alumni]);
+  }, [dedupedLiveAlumni]);
 
   const filteredLiveAlumni = useMemo(() => {
-    return alumni.filter((a) => {
+    return dedupedLiveAlumni.filter((a) => {
       const c = getAlumniCohort(a);
       const matchCohort = liveCohortFilter === "ALL" || String(c) === liveCohortFilter;
       const matchPathway = livePathwayFilter === "ALL" || a.pathway === livePathwayFilter;
       return matchCohort && matchPathway;
     });
-  }, [alumni, liveCohortFilter, livePathwayFilter]);
+  }, [dedupedLiveAlumni, liveCohortFilter, livePathwayFilter]);
 
   const liveByCohortCounts = useMemo(() => {
     const cohorts = liveCohorts.length > 0 ? liveCohorts : [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
@@ -392,10 +448,14 @@ export function AlumniAnalyticsSection({ alumni }: AlumniAnalyticsSectionProps) 
     [filteredLiveAlumni]
   );
 
-  const liveTopCampusesOpt = useMemo(
+  const liveTop10CampusesOpt = useMemo(
     () =>
       buildHorizontalBarOption({
-        data: liveTopCampusesList.slice(0, 12),
+        data: liveTopCampusesList.slice(0, 10).map((c, i) => ({
+          name: `#${i + 1} ${c.name}`,
+          value: c.value,
+          color: GS_PALETTE[i % GS_PALETTE.length],
+        })),
         xAxisTitle: "JUMLAH ALUMNI",
         isMobile,
       }),
@@ -506,10 +566,17 @@ export function AlumniAnalyticsSection({ alumni }: AlumniAnalyticsSectionProps) 
     [liveByCohortCounts, isMobile]
   );
 
+  const archiveTotalDisplayed =
+    dedupeMode === "RAW"
+      ? HISTORICAL_DUPLICATE_AUDIT.rawParsedRows
+      : dedupeMode === "STRICT_STUDENT"
+        ? HISTORICAL_DUPLICATE_AUDIT.uniqueStudentsTotal
+        : HISTORICAL_DUPLICATE_AUDIT.cleanSeatsTotal;
+
   return (
     <div className="space-y-6">
-      {/* Mode & Action Toolbar */}
-      <div className="sneat-card p-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+      {/* Mode & Deduplication Toolbar */}
+      <div className="sneat-card p-4 flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
@@ -549,9 +616,29 @@ export function AlumniAnalyticsSection({ alumni }: AlumniAnalyticsSectionProps) 
         </div>
 
         <div className="flex flex-wrap items-center gap-2 print:hidden">
+          <div className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-[#edfbf3] border border-[#c3eeaa]">
+            <ShieldCheck className="w-3.5 h-3.5 text-[#52a822] shrink-0" />
+            <select
+              aria-label="Filter Nama Ganda"
+              value={dedupeMode}
+              onChange={(e) => setDedupeMode(e.target.value as DedupeFilterMode)}
+              className="bg-transparent text-xs font-semibold text-[#384551] focus:outline-none cursor-pointer"
+            >
+              <option value="EXACT_CAMPUS">
+                Filter Duplikat: Nama+Kampus Unik (Rekomendasi)
+              </option>
+              <option value="STRICT_STUDENT">
+                Filter Ketat: 1 Siswa = 1 Entri Unik
+              </option>
+              <option value="RAW">
+                Tanpa Filter (Data Mentah Excel)
+              </option>
+            </select>
+          </div>
+
           {sourceMode === "LIVE" && (
             <>
-              <div className="flex items-center gap-1.5 text-xs font-medium text-[#566a7f]">
+              <div className="flex items-center gap-1 text-xs font-medium text-[#566a7f]">
                 <Filter className="w-3.5 h-3.5 text-[#a1acb8]" />
               </div>
               <select
@@ -580,6 +667,7 @@ export function AlumniAnalyticsSection({ alumni }: AlumniAnalyticsSectionProps) 
               </select>
             </>
           )}
+
           <button
             type="button"
             onClick={() => window.print()}
@@ -591,31 +679,50 @@ export function AlumniAnalyticsSection({ alumni }: AlumniAnalyticsSectionProps) 
         </div>
       </div>
 
-      {/* Info Banner explaining privacy-safe historical aggregate vs live DB */}
+      {/* Duplicate Audit Banner */}
       <div
         className="rounded-lg px-4 py-3 flex items-start gap-2.5 text-xs border"
         style={{
-          background: sourceMode === "ARCHIVE" ? "#f4f5ff" : "#edfbf3",
-          borderColor: sourceMode === "ARCHIVE" ? "#dcdfff" : "#c3eeaa",
+          background: dedupeMode === "RAW" ? "#fff8ec" : "#f4f5ff",
+          borderColor: dedupeMode === "RAW" ? "#ffe3b3" : "#dcdfff",
           color: "#384551",
         }}
       >
         <Info
           className="w-4 h-4 shrink-0 mt-0.5"
-          style={{ color: sourceMode === "ARCHIVE" ? "#696cff" : "#52a822" }}
+          style={{ color: dedupeMode === "RAW" ? "#d97706" : "#696cff" }}
         />
-        <div>
+        <div className="space-y-1">
           {sourceMode === "ARCHIVE" ? (
-            <p>
-              <strong>Mode Arsip Historis (Angkatan 1–10):</strong> Menampilkan rekap agregat resmi
-              penerimaan PTN (<b>322 alumni</b>), SNBP (<b>29</b>), SNBT (<b>96</b>), Top Kampus PTN,
-              Study Abroad (<b>29 alumni</b>), dan rasio kelulusan PTN tanpa membuka data identitas pribadi siswa.
-            </p>
+            <>
+              <p>
+                <strong>Audit Data Ganda Arsip Angkatan 1–10:</strong> Dari{" "}
+                <b>{HISTORICAL_DUPLICATE_AUDIT.rawParsedRows}</b> baris tabel sebaran, terdeteksi{" "}
+                <b>{HISTORICAL_DUPLICATE_AUDIT.exactDuplicatesRemoved} entri duplikat persis</b>{" "}
+                (nama + kampus sama terinput 2x, mayoritas di Angkatan 5),{" "}
+                <b>{HISTORICAL_DUPLICATE_AUDIT.multiCampusStudentsCount} alumni diterima di &gt;1 kampus</b>,
+                serta penyatuan alias kampus (<i>Udayana/UNUD, UNES/UNNES, UTM, Univ. Malaya, Ritsumeikan APU</i>) dan{" "}
+                <b>1 nama ganda</b> di sheet PTS.
+              </p>
+              <p style={{ color: "#566a7f" }}>
+                Mode aktif saat ini:{" "}
+                <strong style={{ color: "#696cff" }}>
+                  {dedupeMode === "EXACT_CAMPUS"
+                    ? `Bebas Duplikat Persis (${archiveTotalDisplayed} kursi kampus unik)`
+                    : dedupeMode === "STRICT_STUDENT"
+                      ? `Ketat 1 Siswa = 1 Entri (${archiveTotalDisplayed} alumni unik)`
+                      : `Mentah Asli Sheet Excel (${archiveTotalDisplayed} baris / ${HISTORICAL_DUPLICATE_AUDIT.sheetSummaryTotal} rekap PTN)`}
+                </strong>
+                .
+              </p>
+            </>
           ) : (
             <p>
-              <strong>Mode Data Live Portal ({filteredLiveAlumni.length} Alumni):</strong> Seluruh grafik dihitung
-              real-time dari database portal saat ini. Ketika Guru BK menambah, mengedit, atau mengimpor CSV di tab{" "}
-              <b>Data Tabel Alumni</b>, visualisasi di bawah langsung menyesuaikan.
+              <strong>Mode Data Live Portal ({filteredLiveAlumni.length} Alumni):</strong>{" "}
+              Terdeteksi <b>{liveDuplicateSummary.duplicateStudentCount}</b> nama ganda (
+              <b>{liveDuplicateSummary.exactSameCampusRowsCount}</b> duplikat kampus persis) dari total{" "}
+              <b>{alumni.length}</b> baris di database. Seluruh grafik dan peringkat Top Kampus otomatis mengikuti
+              filter deduplikasi di atas.
             </p>
           )}
         </div>
@@ -626,10 +733,19 @@ export function AlumniAnalyticsSection({ alumni }: AlumniAnalyticsSectionProps) 
           {/* Archive KPI Badges */}
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
             {[
-              { label: "Total Diterima PTN (Akt 1–10)", value: "322", accent: "#696cff" },
+              {
+                label:
+                  dedupeMode === "RAW"
+                    ? "Total Rekap PTN Sheet (Akt 1–10)"
+                    : dedupeMode === "STRICT_STUDENT"
+                      ? "Alumni Unik Terfilter (Akt 1–10)"
+                      : "Kursi Kampus Terfilter (Akt 1–10)",
+                value: dedupeMode === "RAW" ? "322" : String(archiveTotalDisplayed),
+                accent: "#696cff",
+              },
+              { label: "Total Kampus Tujuan (1–10)", value: `${HISTORICAL_ALL_CAMPUSES_1_10.length}`, accent: "#4285F4" },
               { label: "Jalur SNBP (Rapor)", value: "29", accent: "#34A853" },
               { label: "Jalur SNBT (UTBK)", value: "96", accent: "#00ACC1" },
-              { label: "Mandiri / IUP / PPKB", value: "197", accent: "#FF6D01" },
               { label: "Study Abroad (Akt 1–9)", value: "29", accent: "#AB47BC" },
             ].map((stat) => (
               <div key={stat.label} className="sneat-card p-4">
@@ -643,11 +759,141 @@ export function AlumniAnalyticsSection({ alumni }: AlumniAnalyticsSectionProps) 
             ))}
           </div>
 
+          {/* Dedicated TOP KAMPUS ANGKATAN 1-10 Section */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            <ChartCard
+              title="Sebaran Top 10 Kampus Alumni (Angkatan 1–10)"
+              subtitle={
+                dedupeMode === "RAW"
+                  ? "Hitungan mentah Excel sebelum deduplikasi"
+                  : dedupeMode === "STRICT_STUDENT"
+                    ? "Terfilter ketat: tepat 1 alumni = 1 entri kampus utama"
+                    : "Terfilter bebas duplikat persis + penyatuan alias kampus"
+              }
+              option={archiveTop10Option}
+              height={370}
+              exportFileName="sebaran-top-10-kampus-1-10"
+              badge={
+                dedupeMode === "RAW"
+                  ? "Mentah Excel"
+                  : dedupeMode === "STRICT_STUDENT"
+                    ? "298 Siswa Unik"
+                    : "302 Terfilter"
+              }
+            />
+            <ChartCard
+              title="Sebaran Kampus Peringkat 11–26 (Angkatan 1–10)"
+              subtitle="Kampus PTN/Kedinasan/LN lanjutan di luar Top 10"
+              option={archiveLongTailCampusesOption}
+              height={370}
+              exportFileName="sebaran-kampus-rank-11-26"
+              badge="45 Kampus Total"
+            />
+          </div>
+
+          {/* Complete 45-Campus Leaderboard Table */}
+          <div className="sneat-card overflow-hidden">
+            <div className="p-4 sm:px-5 border-b border-[#eceef1] flex flex-col md:flex-row md:items-center md:justify-between gap-3 bg-[#f9fafb]">
+              <div>
+                <h3 className="text-sm font-bold flex items-center gap-2" style={{ color: "#384551" }}>
+                  <Award className="w-4 h-4 text-[#696cff]" />
+                  <span>Peringkat Lengkap Sebaran Kampus Angkatan 1–10 (45 Kampus)</span>
+                </h3>
+                <p className="text-xs mt-0.5" style={{ color: "#8592a3" }}>
+                  Menampilkan perbandingan jumlah terfilter (tanpa nama ganda) vs data mentah asli Excel
+                </p>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="relative">
+                  <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-[#a1acb8]" />
+                  <input
+                    type="text"
+                    placeholder="Cari nama kampus..."
+                    value={campusSearch}
+                    onChange={(e) => setCampusSearch(e.target.value)}
+                    className="sneat-input pl-8 pr-3 py-1.5 text-xs w-44 sm:w-52"
+                  />
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowAllCampusesTable((v) => !v)}
+                  className="px-3 py-1.5 rounded-md border border-[#d9dee3] bg-white hover:bg-[#e7e7ff] hover:text-[#696cff] text-xs font-semibold text-[#566a7f]"
+                >
+                  {showAllCampusesTable ? "Tampilkan Top 15" : "Lihat Semua 45 Kampus"}
+                </button>
+              </div>
+            </div>
+
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead>
+                  <tr className="border-b border-[#eceef1] bg-[#fcfcfd]">
+                    <th className="px-4 py-2.5 font-semibold w-14" style={{ color: "#566a7f" }}>
+                      Rank
+                    </th>
+                    <th className="px-4 py-2.5 font-semibold" style={{ color: "#566a7f" }}>
+                      Perguruan Tinggi / Institusi
+                    </th>
+                    <th className="px-4 py-2.5 font-semibold text-right" style={{ color: "#566a7f" }}>
+                      Bebas Duplikat (Kursi)
+                    </th>
+                    <th className="px-4 py-2.5 font-semibold text-right" style={{ color: "#566a7f" }}>
+                      Siswa Unik
+                    </th>
+                    <th className="px-4 py-2.5 font-semibold text-right" style={{ color: "#8592a3" }}>
+                      Mentah Excel
+                    </th>
+                    <th className="px-4 py-2.5 font-semibold text-right" style={{ color: "#566a7f" }}>
+                      Porsi Aktif
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#eceef1]">
+                  {filteredArchiveCampusTable.map((c, idx) => {
+                    const pct =
+                      archiveTotalDisplayed > 0
+                        ? ((c.activeCount / archiveTotalDisplayed) * 100).toFixed(1)
+                        : "0.0";
+                    const hasDupeDiff = c.raw !== c.clean;
+                    return (
+                      <tr key={c.name} className="hover:bg-[#f5f5f9]/70">
+                        <td className="px-4 py-2.5 font-bold" style={{ color: idx < 10 ? "#696cff" : "#8592a3" }}>
+                          #{idx + 1}
+                        </td>
+                        <td className="px-4 py-2.5 font-semibold" style={{ color: "#384551" }}>
+                          <span>{c.name}</span>
+                          {hasDupeDiff && (
+                            <span className="ml-2 px-1.5 py-0.5 rounded bg-[#fff8ec] text-[#d97706] text-[10px] font-semibold">
+                              -{c.raw - c.clean} duplikat
+                            </span>
+                          )}
+                        </td>
+                        <td className="px-4 py-2.5 text-right font-bold" style={{ color: "#4285F4" }}>
+                          {c.clean}
+                        </td>
+                        <td className="px-4 py-2.5 text-right font-semibold" style={{ color: "#34A853" }}>
+                          {c.uniqueStudent}
+                        </td>
+                        <td className="px-4 py-2.5 text-right" style={{ color: "#a1acb8" }}>
+                          {c.raw}
+                        </td>
+                        <td className="px-4 py-2.5 text-right font-semibold" style={{ color: "#566a7f" }}>
+                          {pct}%
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
           {/* Row 1: Overall PTN & Grouped Comparison */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
             <ChartCard
               title="Grafik Penerimaan Alumni Jalur PTN Keseluruhan (Angkatan 1–10)"
-              subtitle="Total 322 alumni diterima di Perguruan Tinggi Negeri across 10 angkatan"
+              subtitle="Rekap perkembangan jumlah alumni diterima PTN across 10 angkatan"
               option={archivePtnTotalOption}
               exportFileName="grafik-ptn-angkatan-1-10"
               badge="PTN Total: 322"
@@ -708,7 +954,6 @@ export function AlumniAnalyticsSection({ alumni }: AlumniAnalyticsSectionProps) 
               </div>
             </div>
 
-            {/* Selected Campus Summary Strip */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 bg-[#f9fafb] p-3.5 rounded-lg border border-[#eceef1]">
               <div>
                 <span className="text-[11px] font-semibold uppercase" style={{ color: "#8592a3" }}>
@@ -776,29 +1021,18 @@ export function AlumniAnalyticsSection({ alumni }: AlumniAnalyticsSectionProps) 
             </div>
           </div>
 
-          {/* Row 4: Top 15 Campuses & Channel Breakdown */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          {/* Row 4: Proporsi Kanal & Study Abroad / PTS */}
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
             <ChartCard
-              title="Sebaran Top 15 Kampus Alumni (Angkatan 1–10)"
-              subtitle="Peringkat kampus dengan penerimaan alumni terbanyak"
-              option={archiveTopCampusesOption}
-              height={370}
-              exportFileName="top-15-kampus-alumni"
-            />
-            <ChartCard
-              title="Proporsi Kanal Penerimaan PTN (Total 322 Alumni)"
-              subtitle="Perbandingan kontribusi SNBP, SNBT, dan Mandiri / Kelas Internasional"
+              title="Proporsi Kanal Penerimaan PTN"
+              subtitle="Perbandingan kontribusi SNBP, SNBT, dan Mandiri"
               option={archiveChannelPieOption}
-              height={370}
+              height={330}
               exportFileName="proporsi-kanal-ptn"
             />
-          </div>
-
-          {/* Row 5: Study Abroad & PTS */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
             <ChartCard
-              title="Sebaran Negara Tujuan Study Abroad (Angkatan 1–9)"
-              subtitle="Total 29 alumni berkuliah di universitas luar negeri"
+              title="Negara Study Abroad (Akt 1–9)"
+              subtitle="Total 29 alumni kuliah di luar negeri (0 duplikat)"
               option={archiveAbroadCountriesOpt}
               height={330}
               exportFileName="sebaran-negara-study-abroad"
@@ -806,13 +1040,13 @@ export function AlumniAnalyticsSection({ alumni }: AlumniAnalyticsSectionProps) 
             <ChartCard
               title={
                 abPtsView === "ABROAD_UNIV"
-                  ? "Sebaran Universitas Study Abroad"
-                  : "Sebaran PTS Populer (Sampel Angkatan 9)"
+                  ? "Universitas Study Abroad"
+                  : `PTS Populer (${dedupeMode === "RAW" ? "17 Entri" : "16 Unik"})`
               }
               subtitle={
                 abPtsView === "ABROAD_UNIV"
-                  ? "Malaysia, Australia, Amerika Serikat, Jepang, Tiongkok, Singapura"
-                  : "Distribusi Perguruan Tinggi Swasta pilihan alumni"
+                  ? "Sebaran kampus luar negeri pilihan alumni"
+                  : "Distribusi PTS (otomatis filter nama ganda)"
               }
               option={archiveAbroadOrPtsOpt}
               height={330}
@@ -830,7 +1064,7 @@ export function AlumniAnalyticsSection({ alumni }: AlumniAnalyticsSectionProps) 
                         : "bg-white text-[#697a8d]"
                     }`}
                   >
-                    Luar Negeri
+                    LN
                   </button>
                   <button
                     type="button"
@@ -848,7 +1082,7 @@ export function AlumniAnalyticsSection({ alumni }: AlumniAnalyticsSectionProps) 
             />
           </div>
 
-          {/* Row 6: Rasio Penerimaan & Rumpun IPA/IPS */}
+          {/* Row 5: Rasio Penerimaan & Rumpun IPA/IPS */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
             <ChartCard
               title="Tren Rasio Penerimaan PTN (%) & Populasi Siswa (Akt 1–8)"
@@ -921,6 +1155,25 @@ export function AlumniAnalyticsSection({ alumni }: AlumniAnalyticsSectionProps) 
         <div className="space-y-6">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
             <ChartCard
+              title="Sebaran Top 10 Kampus Alumni (Database Live)"
+              subtitle={`Otomatis ternormalisasi & terfilter (${filteredLiveAlumni.length} entri)`}
+              option={liveTop10CampusesOpt}
+              height={340}
+              exportFileName="live-top-10-kampus"
+              badge={`${liveTopCampusesList.length} Kampus`}
+            />
+            <ChartCard
+              title="Proporsi Jalur Kelulusan Alumni (Database Live)"
+              subtitle="PTN, PTS, Luar Negeri, Kedinasan, dan Karir/Wirausaha"
+              option={livePathwayPieOpt}
+              height={340}
+              exportFileName="live-proporsi-jalur-alumni"
+              badge={`${filteredLiveAlumni.length} Alumni`}
+            />
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            <ChartCard
               title="Penerimaan PTN Per Angkatan (Database Live)"
               subtitle="Dihitung langsung dari catatan alumni jalur PTN aktif"
               option={livePtnByCohortOpt}
@@ -928,11 +1181,10 @@ export function AlumniAnalyticsSection({ alumni }: AlumniAnalyticsSectionProps) 
               badge={`${filteredLiveAlumni.filter((a) => a.pathway === "PTN").length} PTN`}
             />
             <ChartCard
-              title="Proporsi Jalur Kelulusan Alumni (Database Live)"
-              subtitle="PTN, PTS, Luar Negeri, Kedinasan, dan Karir/Wirausaha"
-              option={livePathwayPieOpt}
-              exportFileName="live-proporsi-jalur-alumni"
-              badge={`${filteredLiveAlumni.length} Alumni`}
+              title="Perbandingan SNBP vs SNBT vs Mandiri (Database Live)"
+              subtitle="Komparasi kanal seleksi nasional pada data tersimpan"
+              option={livePtnGroupedOpt}
+              exportFileName="live-snbp-snbt-mandiri"
             />
           </div>
 
@@ -944,10 +1196,10 @@ export function AlumniAnalyticsSection({ alumni }: AlumniAnalyticsSectionProps) 
               exportFileName="live-subjalur-alumni"
             />
             <ChartCard
-              title="Perbandingan SNBP vs SNBT vs Mandiri (Database Live)"
-              subtitle="Komparasi kanal seleksi nasional pada data tersimpan"
-              option={livePtnGroupedOpt}
-              exportFileName="live-snbp-snbt-mandiri"
+              title="Program Studi / Bidang Terpopuler (Live)"
+              subtitle="Peminatan jurusan alumni"
+              option={liveMajorBarOpt}
+              exportFileName="live-prodi-alumni"
             />
           </div>
 
@@ -964,7 +1216,7 @@ export function AlumniAnalyticsSection({ alumni }: AlumniAnalyticsSectionProps) 
                 </p>
               </div>
               <div className="flex flex-wrap gap-1.5">
-                {liveTopCampusesList.slice(0, 8).map((c) => (
+                {liveTopCampusesList.slice(0, 10).map((c) => (
                   <button
                     key={c.name}
                     type="button"
@@ -1005,25 +1257,46 @@ export function AlumniAnalyticsSection({ alumni }: AlumniAnalyticsSectionProps) 
             </div>
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
-            <ChartCard
-              title="Top Perguruan Tinggi & Institusi (Live)"
-              subtitle="Kampus terbanyak di database aktif"
-              option={liveTopCampusesOpt}
-              height={340}
-            />
-            <ChartCard
-              title="Program Studi / Bidang Terpopuler (Live)"
-              subtitle="Peminatan jurusan alumni"
-              option={liveMajorBarOpt}
-              height={340}
-            />
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
             <ChartCard
               title="Sebaran Negara Study Abroad (Live)"
-              subtitle="Tujuan kuliah luar negeri"
+              subtitle="Tujuan kuliah luar negeri dari database aktif"
               option={liveAbroadCountryOpt}
-              height={340}
+              height={310}
             />
+            <div className="sneat-card overflow-hidden">
+              <div className="px-4 py-3 border-b border-[#eceef1] bg-[#f9fafb]">
+                <h4 className="text-xs font-bold uppercase tracking-wider" style={{ color: "#384551" }}>
+                  Peringkat Lengkap Semua Kampus (Live DB)
+                </h4>
+              </div>
+              <div className="overflow-y-auto max-h-[280px]">
+                <table className="w-full text-left text-xs">
+                  <thead className="sticky top-0 bg-white border-b border-[#eceef1]">
+                    <tr>
+                      <th className="px-4 py-2 font-semibold" style={{ color: "#566a7f" }}>Rank</th>
+                      <th className="px-4 py-2 font-semibold" style={{ color: "#566a7f" }}>Kampus</th>
+                      <th className="px-4 py-2 font-semibold text-right" style={{ color: "#566a7f" }}>Alumni</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#eceef1]">
+                    {liveTopCampusesList.map((c, idx) => (
+                      <tr key={c.name} className="hover:bg-[#f5f5f9]/70">
+                        <td className="px-4 py-2 font-bold" style={{ color: idx < 10 ? "#696cff" : "#8592a3" }}>
+                          #{idx + 1}
+                        </td>
+                        <td className="px-4 py-2 font-medium" style={{ color: "#384551" }}>
+                          {c.name}
+                        </td>
+                        <td className="px-4 py-2 text-right font-bold" style={{ color: "#4285F4" }}>
+                          {c.value}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
           </div>
         </div>
       )}

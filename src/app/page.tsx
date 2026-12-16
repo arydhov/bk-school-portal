@@ -467,24 +467,33 @@ export default function HomePage() {
                     showToast("Gagal terhubung ke server.", true);
                   }
                 }}
-                onBulkImportAlumni={async (records) => {
+                onBulkImportAlumni={async (records, skipDuplicates = true) => {
                   try {
                     const res = await fetch("/api/alumni/bulk", {
                       method: "POST",
                       headers: { "Content-Type": "application/json" },
-                      body: JSON.stringify({ records }),
+                      body: JSON.stringify({ records, skipDuplicates }),
                     });
                     const json = (await res.json()) as {
                       error?: string;
                       alumni?: AlumniRecord[];
                       count?: number;
+                      skippedDuplicates?: number;
                     };
                     if (!res.ok || !json.alumni) {
                       showToast(json.error || "Gagal mengimpor CSV alumni.", true);
                       return false;
                     }
-                    setAlumni((prev) => [...json.alumni!, ...prev]);
-                    showToast(`${json.count ?? json.alumni.length} data alumni berhasil diimpor.`);
+                    const imported = json.alumni;
+                    if (imported.length > 0) {
+                      setAlumni((prev) => [...imported, ...prev]);
+                    }
+                    const skipped = json.skippedDuplicates ?? 0;
+                    showToast(
+                      skipped > 0
+                        ? `${json.count ?? imported.length} alumni diimpor (${skipped} duplikat dilewati otomatis).`
+                        : `${json.count ?? imported.length} data alumni berhasil diimpor.`
+                    );
                     return true;
                   } catch {
                     showToast("Gagal terhubung ke server.", true);

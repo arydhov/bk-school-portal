@@ -7,10 +7,13 @@ import { AlumniAnalyticsSection } from "@/components/alumni/AlumniAnalyticsSecti
 import { ScholarshipCatalogSection } from "@/components/alumni/ScholarshipCatalogSection";
 import {
   SUB_PATHWAY_OPTIONS,
+  analyzeAlumniDuplicates,
   cohortToGraduationYear,
   getAlumniCohort,
   getAlumniSubPathway,
   graduationYearToCohort,
+  normalizeCampusShortName,
+  normalizeStudentNameKey,
 } from "@/lib/alumni-analytics";
 import {
   Search,
@@ -30,6 +33,8 @@ import {
   Download,
   Upload,
   FileSpreadsheet,
+  ShieldCheck,
+  AlertTriangle,
 } from "lucide-react";
 
 interface AlumniDatabaseViewProps {
@@ -38,7 +43,10 @@ interface AlumniDatabaseViewProps {
   options: DropdownOptions;
   onAddNewOption: (category: keyof DropdownOptions, val: string) => void;
   onSaveAlumni: (record: AlumniRecord, isNew: boolean) => void;
-  onBulkImportAlumni?: (records: Partial<AlumniRecord>[]) => Promise<boolean> | boolean;
+  onBulkImportAlumni?: (
+    records: Partial<AlumniRecord>[],
+    skipDuplicates?: boolean
+  ) => Promise<boolean> | boolean;
   onDeleteAlumni: (id: string) => void;
 }
 
@@ -159,6 +167,7 @@ export function AlumniDatabaseView({
   const [yearFilter, setYearFilter] = useState("ALL");
   const [pathwayFilter, setPathwayFilter] = useState("ALL");
   const [subPathwayFilter, setSubPathwayFilter] = useState("ALL");
+  const [duplicateFilter, setDuplicateFilter] = useState<"ALL" | "UNIQUE" | "DUPLICATES_ONLY">("ALL");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [detailAlumni, setDetailAlumni] = useState<AlumniRecord | null>(null);
@@ -179,6 +188,7 @@ export function AlumniDatabaseView({
 
   const [showImportModal, setShowImportModal] = useState(false);
   const [csvText, setCsvText] = useState("");
+  const [skipCsvDuplicates, setSkipCsvDuplicates] = useState(true);
   const [isImporting, setIsImporting] = useState(false);
 
   const uniqueYears = useMemo(
@@ -195,22 +205,71 @@ export function AlumniDatabaseView({
     [alumni]
   );
 
+  const duplicateSummary = useMemo(() => analyzeAlumniDuplicates(alumni), [alumni]);
+
   const parsedCsvPreview = useMemo(() => parseCsvLines(csvText), [csvText]);
 
-  const filteredAlumni = alumni.filter((a) => {
-    const sub = getAlumniSubPathway(a);
-    const matchSearch =
-      a.fullName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      a.institution.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      a.majorOrRole.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      a.location.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      sub.toLowerCase().includes(searchTerm.toLowerCase());
-    const matchYear = yearFilter === "ALL" || a.graduationYear === yearFilter;
-    const matchPathway = pathwayFilter === "ALL" || a.pathway === pathwayFilter;
-    const matchSubPathway =
-      subPathwayFilter === "ALL" || sub === subPathwayFilter;
-    return matchSearch && matchYear && matchPathway && matchSubPathway;
-  });
+  const csvDuplicateAudit = useMemo(() => {
+    const existingKeys = new Set(
+      alumni.map(
+        (a) =>
+          `${normalizeStudentNameKey(a.fullName)}::${normalizeCampusShortName(a.institution).toUpperCase()}`
+      )
+    );
+    const seen = new Set<string>(existingKeys);
+    let uniqueCount = 0;
+    let duplicateCount = 0;
+    for (const row of parsedCsvPreview) {
+      const key = `${normalizeStudentNameKey(String(row.fullName || ""))}::${normalizeCampusShortName(String(row.institution || "")).toUpperCase()}`;
+      if (seen.has(key)) {
+        duplicateCount++;
+      } else {
+        seen.add(key);
+        uniqueCount++;
+      }
+    }
+    return { uniqueCount, duplicateCount };
+  }, [parsedCsvPreview, alumni]);
+
+  const filteredAlumni = useMemo(() => {
+    const seenUniqueNames = new Set<string>();
+    return alumni.filter((a) => {
+      const sub = getAlumniSubPathway(a);
+      const nameKey = normalizeStudentNameKey(a.fullName);
+      const dupInfo = duplicateSummary.byStudentName.get(nameKey);
+      const matchSearch =
+        a.fullName.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        a.institution.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        a.majorOrRole.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        a.location.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        sub.toLowerCase().includes(searchTerm.toLowerCase());
+      const matchYear = yearFilter === "ALL" || a.graduationYear === yearFilter;
+      const matchPathway = pathwayFilter === "ALL" || a.pathway === pathwayFilter;
+      const matchSubPathway =
+        subPathwayFilter === "ALL" || sub === subPathwayFilter;
+
+      if (!(matchSearch && matchYear && matchPathway && matchSubPathway)) {
+        return false;
+      }
+
+      if (duplicateFilter === "DUPLICATES_ONLY") {
+        return Boolean(dupInfo && dupInfo.totalEntries > 1);
+      }
+      if (duplicateFilter === "UNIQUE") {
+        if (seenUniqueNames.has(nameKey)) return false;
+        seenUniqueNames.add(nameKey);
+      }
+      return true;
+    });
+  }, [
+    alumni,
+    duplicateSummary,
+    searchTerm,
+    yearFilter,
+    pathwayFilter,
+    subPathwayFilter,
+    duplicateFilter,
+  ]);
 
   const totalAlumni = alumni.length;
   const ptnKedinasanCount = alumni.filter(
@@ -350,7 +409,7 @@ export function AlumniDatabaseView({
     if (!onBulkImportAlumni || parsedCsvPreview.length === 0) return;
     setIsImporting(true);
     try {
-      const ok = await onBulkImportAlumni(parsedCsvPreview);
+      const ok = await onBulkImportAlumni(parsedCsvPreview, skipCsvDuplicates);
       if (ok) {
         setCsvText("");
         setShowImportModal(false);
@@ -634,7 +693,67 @@ export function AlumniDatabaseView({
                   </option>
                 ))}
               </select>
+              <select
+                value={duplicateFilter}
+                onChange={(e) =>
+                  setDuplicateFilter(e.target.value as "ALL" | "UNIQUE" | "DUPLICATES_ONLY")
+                }
+                className="sneat-input !w-auto px-3 py-2 text-xs font-semibold cursor-pointer"
+              >
+                <option value="ALL">Semua Baris ({alumni.length})</option>
+                <option value="UNIQUE">Bebas Duplikat (Nama Unik)</option>
+                <option value="DUPLICATES_ONLY">
+                  Khusus Nama Ganda ({duplicateSummary.duplicateStudentCount})
+                </option>
+              </select>
             </div>
+          </div>
+
+          {/* Duplicate Audit Strip */}
+          <div
+            className="px-4 sm:px-5 py-2.5 border-b border-[#eceef1] flex flex-wrap items-center justify-between gap-2 text-xs"
+            style={{
+              background: duplicateSummary.duplicateStudentCount > 0 ? "#fff8ec" : "#edfbf3",
+              color: "#384551",
+            }}
+          >
+            <div className="flex items-center gap-2">
+              {duplicateSummary.duplicateStudentCount > 0 ? (
+                <AlertTriangle className="w-4 h-4 text-[#d97706] shrink-0" />
+              ) : (
+                <ShieldCheck className="w-4 h-4 text-[#52a822] shrink-0" />
+              )}
+              <span>
+                {duplicateSummary.duplicateStudentCount > 0 ? (
+                  <>
+                    Terdeteksi <b>{duplicateSummary.duplicateStudentCount}</b> nama alumni terdata &gt;1x (
+                    <b>{duplicateSummary.exactSameCampusRowsCount}</b> duplikat kampus sama).
+                  </>
+                ) : (
+                  <>
+                    Audit Duplikat Aktif: <b>0 nama ganda</b> ditemukan pada database aktif (
+                    {alumni.length} siswa unik).
+                  </>
+                )}
+              </span>
+            </div>
+            {duplicateSummary.duplicateStudentCount > 0 && (
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setDuplicateFilter((prev) =>
+                      prev === "DUPLICATES_ONLY" ? "UNIQUE" : "DUPLICATES_ONLY"
+                    )
+                  }
+                  className="px-2.5 py-1 rounded bg-white border border-[#d97706]/40 text-[#d97706] font-semibold hover:bg-[#fff3db]"
+                >
+                  {duplicateFilter === "DUPLICATES_ONLY"
+                    ? "Terapkan Bebas Duplikat"
+                    : "Cek Nama Ganda"}
+                </button>
+              </div>
+            )}
           </div>
 
           {/* MOBILE CARD VIEW (< md) */}
@@ -644,6 +763,9 @@ export function AlumniDatabaseView({
                 const isSelected = selectedId === a.id;
                 const cohort = getAlumniCohort(a);
                 const subPathway = getAlumniSubPathway(a);
+                const dupInfo = duplicateSummary.byStudentName.get(
+                  normalizeStudentNameKey(a.fullName)
+                );
                 return (
                   <div
                     key={a.id}
@@ -656,9 +778,18 @@ export function AlumniDatabaseView({
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
-                        <p className="font-semibold text-sm truncate" style={{ color: "#384551" }}>
-                          {a.fullName}
-                        </p>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <p className="font-semibold text-sm truncate" style={{ color: "#384551" }}>
+                            {a.fullName}
+                          </p>
+                          {dupInfo && dupInfo.totalEntries > 1 && (
+                            <span className="px-1.5 py-0.5 rounded bg-[#fff8ec] border border-[#ffe3b3] text-[10px] font-bold text-[#d97706]">
+                              {dupInfo.hasSameCampusDupe
+                                ? `Duplikat (${dupInfo.totalEntries}x)`
+                                : `Multi-Kampus (${dupInfo.totalEntries}x)`}
+                            </span>
+                          )}
+                        </div>
                         <p className="text-xs mt-0.5" style={{ color: "#a1acb8" }}>
                           {cohort ? `Angkatan ${cohort} (${a.graduationYear})` : `Tahun ${a.graduationYear}`} &middot; Eks {a.lastClass}
                         </p>
@@ -732,6 +863,9 @@ export function AlumniDatabaseView({
                     const isSelected = selectedId === a.id;
                     const cohort = getAlumniCohort(a);
                     const subPathway = getAlumniSubPathway(a);
+                    const dupInfo = duplicateSummary.byStudentName.get(
+                      normalizeStudentNameKey(a.fullName)
+                    );
                     return (
                       <React.Fragment key={a.id}>
                         <tr
@@ -757,9 +891,18 @@ export function AlumniDatabaseView({
                             </span>
                           </td>
                           <td className="px-4 lg:px-5 py-3.5">
-                            <p className="font-semibold text-sm" style={{ color: "#384551" }}>
-                              {a.fullName}
-                            </p>
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <p className="font-semibold text-sm" style={{ color: "#384551" }}>
+                                {a.fullName}
+                              </p>
+                              {dupInfo && dupInfo.totalEntries > 1 && (
+                                <span className="px-1.5 py-0.5 rounded bg-[#fff8ec] border border-[#ffe3b3] text-[10px] font-bold text-[#d97706]">
+                                  {dupInfo.hasSameCampusDupe
+                                    ? `Duplikat (${dupInfo.totalEntries}x)`
+                                    : `Multi-Kampus (${dupInfo.totalEntries}x)`}
+                                </span>
+                              )}
+                            </div>
                             <p className="text-xs" style={{ color: "#a1acb8" }}>
                               Eks {a.lastClass}
                             </p>
@@ -1205,12 +1348,37 @@ export function AlumniDatabaseView({
                 />
               </div>
 
-              <div className="flex items-center justify-between pt-2 border-t border-[#eceef1]">
-                <span className="font-semibold" style={{ color: parsedCsvPreview.length > 0 ? "#52a822" : "#8592a3" }}>
-                  {parsedCsvPreview.length > 0
-                    ? `✓ ${parsedCsvPreview.length} baris alumni siap diimpor ke database`
-                    : "Menunggu input CSV yang valid..."}
+              <label className="flex items-center gap-2 text-xs font-medium text-[#384551] cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={skipCsvDuplicates}
+                  onChange={(e) => setSkipCsvDuplicates(e.target.checked)}
+                  className="rounded border-[#d9dee3] text-[#696cff]"
+                />
+                <span>
+                  Otomatis filter &amp; lewati entri ganda (nama + kampus sudah ada) saat impor
                 </span>
+              </label>
+
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#eceef1]">
+                <div className="text-xs">
+                  {parsedCsvPreview.length > 0 ? (
+                    <span className="font-semibold" style={{ color: "#52a822" }}>
+                      ✓ {skipCsvDuplicates ? csvDuplicateAudit.uniqueCount : parsedCsvPreview.length}{" "}
+                      baris siap diimpor
+                      {csvDuplicateAudit.duplicateCount > 0 && (
+                        <span className="ml-1.5 text-[#d97706]">
+                          ({csvDuplicateAudit.duplicateCount} duplikat terdeteksi
+                          {skipCsvDuplicates ? ", akan dilewati" : ""})
+                        </span>
+                      )}
+                    </span>
+                  ) : (
+                    <span className="font-semibold" style={{ color: "#8592a3" }}>
+                      Menunggu input CSV yang valid...
+                    </span>
+                  )}
+                </div>
 
                 <div className="flex items-center gap-2">
                   <button
@@ -1222,11 +1390,21 @@ export function AlumniDatabaseView({
                   </button>
                   <button
                     type="button"
-                    disabled={parsedCsvPreview.length === 0 || isImporting}
+                    disabled={
+                      parsedCsvPreview.length === 0 ||
+                      (skipCsvDuplicates && csvDuplicateAudit.uniqueCount === 0) ||
+                      isImporting
+                    }
                     onClick={handleBulkSubmit}
                     className="sneat-btn-primary px-4 py-2 rounded-md font-semibold disabled:opacity-50"
                   >
-                    {isImporting ? "Mengimpor..." : `Import ${parsedCsvPreview.length} Alumni`}
+                    {isImporting
+                      ? "Mengimpor..."
+                      : `Import ${
+                          skipCsvDuplicates
+                            ? csvDuplicateAudit.uniqueCount
+                            : parsedCsvPreview.length
+                        } Alumni`}
                   </button>
                 </div>
               </div>
