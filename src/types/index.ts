@@ -109,3 +109,68 @@ export interface DropdownOptions {
   classes: string[];
   homeroomTeachers: string[];
 }
+
+export interface BapSessionItem {
+  id: string;
+  title: string;
+  date: string;
+  studentsList: string;
+  notes: string;
+}
+
+export interface CaseConferenceRecord {
+  id: string;
+  recordNumber: string;
+  title: string;
+  meetingDates: string;
+  primaryDate: string;
+  studentNames: string;
+  classesInvolved: string;
+  involvedParties: string;
+  caseArticles: string;
+  examiner: string;
+  chronology: string;
+  bapSessions: BapSessionItem[];
+  caseTimeline: string;
+  psychologicalImpact?: string;
+  supportingEvidence?: string;
+  preventiveActions?: string;
+  verdictAnalysis: string;
+  conclusion: string;
+  recommendations: string;
+  status: string;
+  documentLocation: string;
+  documentDate: string;
+  principalName: string;
+  counselorName: string;
+  createdAt: string;
+}
+
+export interface HomeVisitReport {
+  id: string;
+  visitNumber: string;
+  studentId?: string;
+  studentName: string;
+  classSemester: string;
+  nisNisn?: string;
+  gender: string;
+  homeAddress: string;
+  parentName: string;
+  parentPhone?: string;
+  serviceField: string;
+  serviceFunction: string;
+  visitDate: string;
+  duration: string;
+  participants: string;
+  familyMet: string;
+  problemOverview: string;
+  studentCounselingNotes: string;
+  parentResponse: string;
+  processEvaluation: string;
+  followUpPlan: string;
+  evidencePhotos?: EvidencePhoto[];
+  documentLocation: string;
+  principalName: string;
+  counselorName: string;
+  createdAt: string;
+}

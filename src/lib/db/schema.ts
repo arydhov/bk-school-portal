@@ -237,3 +237,79 @@ export const alumniRecords = pgTable(
     index("idx_alumni_pathway").on(t.pathway),
   ]
 );
+
+// 9. CASE CONFERENCES / RAPAT TINDAKAN PELANGGARAN SISWA
+export const caseConferences = pgTable(
+  "case_conferences",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    recordNumber: varchar("record_number", { length: 50 }).notNull().unique(),
+    title: varchar("title", { length: 255 }).notNull(),
+    meetingDates: varchar("meeting_dates", { length: 200 }).notNull(),
+    primaryDate: date("primary_date").notNull(),
+    studentNames: text("student_names").notNull(),
+    classesInvolved: varchar("classes_involved", { length: 150 }).notNull(),
+    involvedParties: text("involved_parties").notNull(),
+    caseArticles: text("case_articles").notNull(),
+    examiner: varchar("examiner", { length: 150 }).notNull(),
+    chronology: text("chronology").notNull(),
+    bapSessions: jsonb("bap_sessions").notNull().default([]),
+    caseTimeline: text("case_timeline").notNull(),
+    psychologicalImpact: text("psychological_impact"),
+    supportingEvidence: text("supporting_evidence"),
+    preventiveActions: text("preventive_actions"),
+    verdictAnalysis: text("verdict_analysis").notNull(),
+    conclusion: text("conclusion").notNull(),
+    recommendations: text("recommendations").notNull(),
+    status: varchar("status", { length: 40 }).notNull().default("MONITORING"),
+    documentLocation: varchar("document_location", { length: 120 }).default("Tangerang Selatan"),
+    documentDate: date("document_date").notNull(),
+    principalName: varchar("principal_name", { length: 150 }).default("Dwi Kurniawati, S.Pd., Gr."),
+    counselorName: varchar("counselor_name", { length: 150 }).default("Janice Omar Javier, S.Psi."),
+    createdBy: uuid("created_by").references(() => users.id),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow(),
+  },
+  (t) => [index("idx_case_conf_date").on(t.primaryDate)]
+);
+
+// 10. HOME VISIT REPORTS / LAPORAN KUNJUNGAN RUMAH
+export const homeVisitReports = pgTable(
+  "home_visit_reports",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    visitNumber: varchar("visit_number", { length: 50 }).notNull().unique(),
+    studentId: uuid("student_id").references(() => students.id, { onDelete: "set null" }),
+    studentName: varchar("student_name", { length: 150 }).notNull(),
+    classSemester: varchar("class_semester", { length: 80 }).notNull(),
+    nisNisn: varchar("nis_nisn", { length: 80 }),
+    gender: varchar("gender", { length: 30 }).default("Laki-laki"),
+    homeAddress: text("home_address").notNull(),
+    parentName: varchar("parent_name", { length: 150 }).notNull(),
+    parentPhone: varchar("parent_phone", { length: 50 }),
+    serviceField: varchar("service_field", { length: 100 }).notNull().default("Pribadi / Sosial"),
+    serviceFunction: varchar("service_function", { length: 150 })
+      .notNull()
+      .default("Pengentasan / Pemahaman / Pencegahan / Perbaikan"),
+    visitDate: date("visit_date").notNull(),
+    duration: varchar("duration", { length: 60 }).notNull(),
+    participants: varchar("participants", { length: 200 }).notNull(),
+    familyMet: varchar("family_met", { length: 200 }).notNull(),
+    problemOverview: text("problem_overview").notNull(),
+    studentCounselingNotes: text("student_counseling_notes").notNull(),
+    parentResponse: text("parent_response").notNull(),
+    processEvaluation: text("process_evaluation").notNull(),
+    followUpPlan: text("follow_up_plan").notNull(),
+    evidencePhotos: jsonb("evidence_photos").notNull().default([]),
+    documentLocation: varchar("document_location", { length: 120 }).default("Tangerang Selatan"),
+    principalName: varchar("principal_name", { length: 150 }).default("Dwi Kurniawati, S.Pd., Gr."),
+    counselorName: varchar("counselor_name", { length: 150 }).default("Janice Omar Javier, S.Psi."),
+    createdBy: uuid("created_by").references(() => users.id),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow(),
+  },
+  (t) => [
+    index("idx_home_visit_date").on(t.visitDate),
+    index("idx_home_visit_student").on(t.studentId),
+  ]
+);

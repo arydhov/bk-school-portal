@@ -1,5 +1,11 @@
 import { sbSelect } from "@/lib/supabase-rest";
 import { getAlumniCohort, parseAlumniNotes } from "@/lib/alumni-analytics";
+import {
+  DbCaseConferenceRow,
+  DbHomeVisitRow,
+  mapCaseConferenceRow,
+  mapHomeVisitRow,
+} from "@/lib/db/individual-record-helpers";
 import type {
   User,
   UserRole,
@@ -12,6 +18,8 @@ import type {
   ProblemLevel,
   CaseStatus,
   EvidencePhoto,
+  CaseConferenceRecord,
+  HomeVisitReport,
 } from "@/types";
 
 interface DbStudent {
@@ -229,6 +237,8 @@ export async function getPortalDataForUser(currentUser: {
     classRows,
     teacherRows,
     alumniRows,
+    caseConferenceRows,
+    homeVisitRows,
   ] = await Promise.all([
     sbSelect<{ name: string }>("problem_aspects", "select=name&order=name.asc"),
     sbSelect<{ name: string }>("problem_indicators", "select=name&order=name.asc"),
@@ -241,7 +251,26 @@ export async function getPortalDataForUser(currentUser: {
       "alumni_records",
       "select=*&order=graduation_year.desc,full_name.asc"
     ),
+    user.role === "WALI_MURID"
+      ? Promise.resolve([] as DbCaseConferenceRow[])
+      : sbSelect<DbCaseConferenceRow>(
+          "case_conferences",
+          "select=*&order=primary_date.desc,created_at.desc"
+        ),
+    sbSelect<DbHomeVisitRow>(
+      "home_visit_reports",
+      "select=*&order=visit_date.desc,created_at.desc"
+    ),
   ]);
+
+  const allowedStudentIdSet = new Set(mappedStudents.map((s) => s.id));
+  const mappedCaseConferences: CaseConferenceRecord[] =
+    user.role === "WALI_MURID" ? [] : caseConferenceRows.map(mapCaseConferenceRow);
+  const mappedHomeVisits: HomeVisitReport[] = (
+    user.role === "WALI_MURID"
+      ? homeVisitRows.filter((hv) => Boolean(hv.student_id && allowedStudentIdSet.has(hv.student_id)))
+      : homeVisitRows
+  ).map(mapHomeVisitRow);
 
   const dropdownOptions: DropdownOptions = {
     aspects: aspectRows.map((r) => r.name),
@@ -284,5 +313,7 @@ export async function getPortalDataForUser(currentUser: {
     notifications: mappedNotifications,
     dropdownOptions,
     alumni: mappedAlumni,
+    caseConferences: mappedCaseConferences,
+    homeVisits: mappedHomeVisits,
   };
 }

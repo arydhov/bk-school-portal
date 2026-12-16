@@ -1,8 +1,18 @@
 "use client";
 
 import React, { useState } from "react";
-import { Student, CounselingReport, UserRole, DropdownOptions, ProgramCategory } from "@/types";
+import {
+  CaseConferenceRecord,
+  CounselingReport,
+  DropdownOptions,
+  HomeVisitReport,
+  ProgramCategory,
+  Student,
+  UserRole,
+} from "@/types";
 import { CreatableCombobox } from "@/components/ui/CreatableCombobox";
+import { CaseConferenceView } from "@/components/profiling/CaseConferenceView";
+import { HomeVisitView } from "@/components/profiling/HomeVisitView";
 import {
   Search,
   UserPlus,
@@ -16,27 +26,52 @@ import {
   Check,
   Phone,
   ClipboardList,
+  Gavel,
+  Home,
 } from "lucide-react";
 
 interface IndividualProfilingViewProps {
   students: Student[];
   reports: CounselingReport[];
+  caseConferences: CaseConferenceRecord[];
+  homeVisits: HomeVisitReport[];
   userRole: UserRole;
+  defaultCounselorName: string;
   options: DropdownOptions;
   onAddNewOption: (category: keyof DropdownOptions, val: string) => void;
   onSaveStudent: (student: Student, isNew: boolean) => Promise<Student | null> | Student | void;
   onSelectReport: (report: CounselingReport) => void;
+  onSaveCaseConference: (
+    payload: Omit<CaseConferenceRecord, "id" | "createdAt"> & { id?: string },
+    isNew: boolean
+  ) => Promise<boolean>;
+  onDeleteCaseConference: (id: string) => Promise<void>;
+  onSaveHomeVisit: (
+    payload: Omit<HomeVisitReport, "id" | "createdAt"> & { id?: string },
+    isNew: boolean
+  ) => Promise<boolean>;
+  onDeleteHomeVisit: (id: string) => Promise<void>;
 }
+
+type ProfilingTab = "PROFILE" | "CONFERENCES" | "HOME_VISITS";
 
 export function IndividualProfilingView({
   students,
   reports,
+  caseConferences,
+  homeVisits,
   userRole,
+  defaultCounselorName,
   options,
   onAddNewOption,
   onSaveStudent,
   onSelectReport,
+  onSaveCaseConference,
+  onDeleteCaseConference,
+  onSaveHomeVisit,
+  onDeleteHomeVisit,
 }: IndividualProfilingViewProps) {
+  const [activeTab, setActiveTab] = useState<ProfilingTab>("PROFILE");
   const [searchTerm, setSearchTerm] = useState("");
   const [classFilter, setClassFilter] = useState("ALL");
   const [selectedStudentId, setSelectedStudentId] = useState<string>(students[0]?.id || "");
@@ -149,18 +184,18 @@ export function IndividualProfilingView({
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 print:hidden">
         <div>
           <h2 className="text-xl font-semibold" style={{ color: "#384551" }}>
-            Individual Profiling Record
+            Individual Profiling &amp; Follow Up Kasus
           </h2>
           <p className="text-sm mt-0.5" style={{ color: "#697a8d" }}>
             {userRole === "WALI_MURID"
-              ? "Profil perkembangan akademik, minat karir, dan catatan bimbingan anak Anda."
-              : "Rekam profil individu siswa mencakup gaya belajar, minat karir, karakter, dan riwayat konseling."}
+              ? "Profil perkembangan akademik, minat karir, riwayat bimbingan, dan laporan kunjungan rumah anak Anda."
+              : "Rekam profil siswa, berita acara rapat penanganan kasus (Case Conference), dan laporan Home Visit."}
           </p>
         </div>
-        {userRole === "BK" && (
+        {userRole === "BK" && activeTab === "PROFILE" && (
           <button
             type="button"
             onClick={openNewModal}
@@ -171,7 +206,89 @@ export function IndividualProfilingView({
         )}
       </div>
 
-      {/* Main Split Grid */}
+      {/* Sub-Navigation Tabs */}
+      <div className="flex flex-wrap gap-2 border-b border-[#eceef1] pb-3 print:hidden">
+        <button
+          type="button"
+          onClick={() => setActiveTab("PROFILE")}
+          className={`flex items-center gap-2 px-4 py-2 rounded-md text-xs sm:text-sm font-semibold transition-all ${
+            activeTab === "PROFILE"
+              ? "text-white"
+              : "bg-white border border-[#d9dee3] text-[#566a7f] hover:bg-[#f5f5f9]"
+          }`}
+          style={
+            activeTab === "PROFILE"
+              ? { background: "#696cff", boxShadow: "0 2px 6px rgba(105,108,255,0.35)" }
+              : undefined
+          }
+        >
+          <UserIcon className="w-4 h-4" />
+          <span>Profil Siswa ({students.length})</span>
+        </button>
+
+        {userRole !== "WALI_MURID" && (
+          <button
+            type="button"
+            onClick={() => setActiveTab("CONFERENCES")}
+            className={`flex items-center gap-2 px-4 py-2 rounded-md text-xs sm:text-sm font-semibold transition-all ${
+              activeTab === "CONFERENCES"
+                ? "text-white"
+                : "bg-white border border-[#d9dee3] text-[#566a7f] hover:bg-[#f5f5f9]"
+            }`}
+            style={
+              activeTab === "CONFERENCES"
+                ? { background: "#696cff", boxShadow: "0 2px 6px rgba(105,108,255,0.35)" }
+                : undefined
+            }
+          >
+            <Gavel className="w-4 h-4" />
+            <span>Rapat Kasus &amp; Follow Up ({caseConferences.length})</span>
+          </button>
+        )}
+
+        <button
+          type="button"
+          onClick={() => setActiveTab("HOME_VISITS")}
+          className={`flex items-center gap-2 px-4 py-2 rounded-md text-xs sm:text-sm font-semibold transition-all ${
+            activeTab === "HOME_VISITS"
+              ? "text-white"
+              : "bg-white border border-[#d9dee3] text-[#566a7f] hover:bg-[#f5f5f9]"
+          }`}
+          style={
+            activeTab === "HOME_VISITS"
+              ? { background: "#696cff", boxShadow: "0 2px 6px rgba(105,108,255,0.35)" }
+              : undefined
+          }
+        >
+          <Home className="w-4 h-4" />
+          <span>Laporan Home Visit ({homeVisits.length})</span>
+        </button>
+      </div>
+
+      {/* TAB 2: CASE CONFERENCE & FOLLOW UP */}
+      {activeTab === "CONFERENCES" && userRole !== "WALI_MURID" && (
+        <CaseConferenceView
+          records={caseConferences}
+          userRole={userRole}
+          defaultCounselorName={defaultCounselorName}
+          onSaveRecord={onSaveCaseConference}
+          onDeleteRecord={onDeleteCaseConference}
+        />
+      )}
+
+      {/* TAB 3: LAPORAN HOME VISIT */}
+      {activeTab === "HOME_VISITS" && (
+        <HomeVisitView
+          reports={homeVisits}
+          students={students}
+          userRole={userRole}
+          onSaveReport={onSaveHomeVisit}
+          onDeleteReport={onDeleteHomeVisit}
+        />
+      )}
+
+      {/* TAB 1: Main Split Grid */}
+      {activeTab === "PROFILE" && (
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Left: Student List */}
         {students.length > 1 && (
@@ -384,6 +501,53 @@ export function IndividualProfilingView({
                   </div>
                 </div>
 
+                {/* Quick Links ke Dokumen Rapat & Home Visit jika tersedia */}
+                {(() => {
+                  const matchedVisits = homeVisits.filter(
+                    (hv) =>
+                      hv.studentId === activeStudent.id ||
+                      hv.studentName.toLowerCase() === activeStudent.fullName.toLowerCase()
+                  );
+                  const matchedConfs =
+                    userRole !== "WALI_MURID"
+                      ? caseConferences.filter((cc) =>
+                          cc.studentNames
+                            .toLowerCase()
+                            .includes(activeStudent.fullName.toLowerCase())
+                        )
+                      : [];
+                  if (matchedVisits.length === 0 && matchedConfs.length === 0) return null;
+                  return (
+                    <div className="flex flex-wrap items-center gap-2 p-3.5 rounded-lg bg-[#f4f5ff] border border-[#dcdfff]">
+                      <span className="text-[11px] font-bold uppercase tracking-wider text-[#696cff] mr-1">
+                        Dokumen Terkait Siswa:
+                      </span>
+                      {matchedConfs.map((cc) => (
+                        <button
+                          key={cc.id}
+                          type="button"
+                          onClick={() => setActiveTab("CONFERENCES")}
+                          className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md bg-white border border-[#696cff]/30 text-xs font-semibold text-[#696cff] hover:bg-[#e7e7ff]"
+                        >
+                          <Gavel className="w-3.5 h-3.5" />
+                          <span>Rapat Kasus {cc.recordNumber} →</span>
+                        </button>
+                      ))}
+                      {matchedVisits.map((hv) => (
+                        <button
+                          key={hv.id}
+                          type="button"
+                          onClick={() => setActiveTab("HOME_VISITS")}
+                          className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md bg-white border border-[#03c3ec]/40 text-xs font-semibold text-[#0284c7] hover:bg-[#d7f5fc]"
+                        >
+                          <Home className="w-3.5 h-3.5" />
+                          <span>Home Visit {hv.visitNumber} →</span>
+                        </button>
+                      ))}
+                    </div>
+                  );
+                })()}
+
                 {/* Riwayat Konseling Terintegrasi */}
                 <div>
                   <h4 className="text-[11px] font-semibold uppercase tracking-wider mb-2.5" style={{ color: "#a1acb8" }}>
@@ -438,6 +602,7 @@ export function IndividualProfilingView({
           )}
         </div>
       </div>
+      )}
 
       {/* Add / Edit Student Profiling Modal */}
       {showFormModal && (

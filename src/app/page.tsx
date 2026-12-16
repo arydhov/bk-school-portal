@@ -1,7 +1,16 @@
 "use client";
 
 import React, { useState, useEffect, useCallback } from "react";
-import { CounselingReport, AppNotification, DropdownOptions, User, Student, AlumniRecord } from "@/types";
+import {
+  AlumniRecord,
+  AppNotification,
+  CaseConferenceRecord,
+  CounselingReport,
+  DropdownOptions,
+  HomeVisitReport,
+  Student,
+  User,
+} from "@/types";
 import { INITIAL_DROPDOWN_OPTIONS } from "@/lib/mock-data";
 import { LoginPage } from "@/components/auth/LoginPage";
 import { Sidebar, AppView } from "@/components/layout/Sidebar";
@@ -23,6 +32,8 @@ interface PortalDataPayload {
   notifications?: AppNotification[];
   dropdownOptions?: DropdownOptions;
   alumni?: AlumniRecord[];
+  caseConferences?: CaseConferenceRecord[];
+  homeVisits?: HomeVisitReport[];
 }
 
 export default function HomePage() {
@@ -39,6 +50,8 @@ export default function HomePage() {
   const [students, setStudents] = useState<Student[]>([]);
   const [alumni, setAlumni] = useState<AlumniRecord[]>([]);
   const [reports, setReports] = useState<CounselingReport[]>([]);
+  const [caseConferences, setCaseConferences] = useState<CaseConferenceRecord[]>([]);
+  const [homeVisits, setHomeVisits] = useState<HomeVisitReport[]>([]);
   const [notifications, setNotifications] = useState<AppNotification[]>([]);
   const [dropdownOptions, setDropdownOptions] = useState<DropdownOptions>(INITIAL_DROPDOWN_OPTIONS);
   const [selectedReport, setSelectedReport] = useState<CounselingReport | null>(null);
@@ -67,6 +80,8 @@ export default function HomePage() {
     if (data.notifications) setNotifications(data.notifications);
     if (data.dropdownOptions) setDropdownOptions(data.dropdownOptions);
     if (data.alumni) setAlumni(data.alumni);
+    if (data.caseConferences) setCaseConferences(data.caseConferences);
+    if (data.homeVisits) setHomeVisits(data.homeVisits);
   }, []);
 
   useEffect(() => {
@@ -388,7 +403,28 @@ export default function HomePage() {
               <IndividualProfilingView
                 students={searchedStudents}
                 reports={reports}
+                caseConferences={
+                  q
+                    ? caseConferences.filter(
+                        (cc) =>
+                          cc.recordNumber.toLowerCase().includes(q) ||
+                          cc.studentNames.toLowerCase().includes(q) ||
+                          cc.classesInvolved.toLowerCase().includes(q)
+                      )
+                    : caseConferences
+                }
+                homeVisits={
+                  q
+                    ? homeVisits.filter(
+                        (hv) =>
+                          hv.visitNumber.toLowerCase().includes(q) ||
+                          hv.studentName.toLowerCase().includes(q) ||
+                          hv.parentName.toLowerCase().includes(q)
+                      )
+                    : homeVisits
+                }
                 userRole={activeRole}
+                defaultCounselorName={loggedInUser.fullName}
                 options={dropdownOptions}
                 onAddNewOption={handleAddNewOption}
                 onSaveStudent={async (saved, isNew) => {
@@ -427,6 +463,106 @@ export default function HomePage() {
                   }
                 }}
                 onSelectReport={(rep) => setSelectedReport(rep)}
+                onSaveCaseConference={async (payload, isNew) => {
+                  try {
+                    const res = await fetch(
+                      isNew
+                        ? "/api/case-conferences"
+                        : `/api/case-conferences/${payload.id}`,
+                      {
+                        method: isNew ? "POST" : "PUT",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify(payload),
+                      }
+                    );
+                    const json = (await res.json()) as {
+                      error?: string;
+                      caseConference?: CaseConferenceRecord;
+                    };
+                    if (!res.ok || !json.caseConference) {
+                      showToast(json.error || "Gagal menyimpan berita acara rapat.", true);
+                      return false;
+                    }
+                    const saved = json.caseConference;
+                    if (isNew) {
+                      setCaseConferences((prev) => [saved, ...prev]);
+                      showToast(`Berita acara ${saved.recordNumber} berhasil ditambahkan.`);
+                    } else {
+                      setCaseConferences((prev) =>
+                        prev.map((c) => (c.id === saved.id ? saved : c))
+                      );
+                      showToast(`Berita acara ${saved.recordNumber} berhasil diperbarui.`);
+                    }
+                    return true;
+                  } catch {
+                    showToast("Gagal terhubung ke server.", true);
+                    return false;
+                  }
+                }}
+                onDeleteCaseConference={async (id) => {
+                  try {
+                    const res = await fetch(`/api/case-conferences/${id}`, {
+                      method: "DELETE",
+                    });
+                    if (!res.ok) {
+                      showToast("Gagal menghapus berita acara rapat.", true);
+                      return;
+                    }
+                    setCaseConferences((prev) => prev.filter((c) => c.id !== id));
+                    showToast("Berita acara rapat berhasil dihapus.");
+                  } catch {
+                    showToast("Gagal terhubung ke server.", true);
+                  }
+                }}
+                onSaveHomeVisit={async (payload, isNew) => {
+                  try {
+                    const res = await fetch(
+                      isNew ? "/api/home-visits" : `/api/home-visits/${payload.id}`,
+                      {
+                        method: isNew ? "POST" : "PUT",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify(payload),
+                      }
+                    );
+                    const json = (await res.json()) as {
+                      error?: string;
+                      homeVisit?: HomeVisitReport;
+                    };
+                    if (!res.ok || !json.homeVisit) {
+                      showToast(json.error || "Gagal menyimpan laporan home visit.", true);
+                      return false;
+                    }
+                    const saved = json.homeVisit;
+                    if (isNew) {
+                      setHomeVisits((prev) => [saved, ...prev]);
+                      showToast(`Laporan Home Visit ${saved.visitNumber} berhasil ditambahkan.`);
+                    } else {
+                      setHomeVisits((prev) =>
+                        prev.map((h) => (h.id === saved.id ? saved : h))
+                      );
+                      showToast(`Laporan Home Visit ${saved.visitNumber} berhasil diperbarui.`);
+                    }
+                    return true;
+                  } catch {
+                    showToast("Gagal terhubung ke server.", true);
+                    return false;
+                  }
+                }}
+                onDeleteHomeVisit={async (id) => {
+                  try {
+                    const res = await fetch(`/api/home-visits/${id}`, {
+                      method: "DELETE",
+                    });
+                    if (!res.ok) {
+                      showToast("Gagal menghapus laporan home visit.", true);
+                      return;
+                    }
+                    setHomeVisits((prev) => prev.filter((h) => h.id !== id));
+                    showToast("Laporan Home Visit berhasil dihapus.");
+                  } catch {
+                    showToast("Gagal terhubung ke server.", true);
+                  }
+                }}
               />
             )}
 
