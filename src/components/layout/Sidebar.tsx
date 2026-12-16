@@ -117,10 +117,10 @@ export function Sidebar({
             </div>
             {!isCollapsed && (
               <span
-                className="text-xl font-bold tracking-tight whitespace-nowrap"
+                className="text-[15px] font-bold tracking-tight leading-tight whitespace-nowrap"
                 style={{ color: "#384551" }}
               >
-                bk-connect
+                Student Advisor Center
               </span>
             )}
           </button>

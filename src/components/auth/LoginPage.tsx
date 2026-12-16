@@ -77,7 +77,7 @@ export function LoginPage({ onLoginSuccess }: LoginPageProps) {
             <GraduationCap className="w-5 h-5" />
           </div>
           <span className="text-xl font-bold tracking-tight" style={{ color: "#384551" }}>
-            bk-connect
+            Student Advisor Center
           </span>
         </div>
 
@@ -85,12 +85,15 @@ export function LoginPage({ onLoginSuccess }: LoginPageProps) {
         <div className="max-w-lg mx-auto w-full space-y-6">
           <div>
             <span className="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-semibold bg-label-primary mb-3">
-              School Counseling Portal
+              Student Advisor Center (SAC)
             </span>
             <h1 className="text-3xl font-bold leading-snug" style={{ color: "#384551" }}>
-              Platform Terpadu Bimbingan Konseling &amp; Profiling Siswa
+              Annual Counseling Record
             </h1>
-            <p className="mt-3 text-sm leading-relaxed" style={{ color: "#697a8d" }}>
+            <p className="mt-1 text-base font-semibold" style={{ color: "#566a7f" }}>
+              Bimbingan Konseling &amp; Profiling Siswa
+            </p>
+            <p className="mt-2.5 text-sm leading-relaxed" style={{ color: "#697a8d" }}>
               Pantau perkembangan siswa, rekam Berita Acara Pemeriksaan (BAP), dokumentasi bukti konseling, dan sebaran karir alumni secara terstruktur dan transparan.
             </p>
           </div>
@@ -135,7 +138,7 @@ export function LoginPage({ onLoginSuccess }: LoginPageProps) {
 
         {/* Bottom Copyright */}
         <div className="flex items-center justify-between text-xs" style={{ color: "#a1acb8" }}>
-          <span>&copy; 2026 BK-Connect &middot; School Counseling System</span>
+          <span>&copy; 2026 Student Advisor Center &middot; Annual Counseling Record</span>
           <span className="flex items-center gap-1.5">
             <ShieldCheck className="w-4 h-4 text-[#71dd37]" />
             Protected &amp; Encrypted
@@ -155,7 +158,7 @@ export function LoginPage({ onLoginSuccess }: LoginPageProps) {
               <GraduationCap className="w-5 h-5" />
             </div>
             <span className="text-lg font-bold tracking-tight" style={{ color: "#384551" }}>
-              bk-connect
+              Student Advisor Center
             </span>
           </div>
 

@@ -92,7 +92,7 @@ export default function HomePage() {
         <div className="sneat-card px-8 py-6 text-center space-y-3">
           <div className="w-8 h-8 border-3 border-[#696cff] border-t-transparent rounded-full animate-spin mx-auto" />
           <p className="text-xs font-medium" style={{ color: "#697a8d" }}>
-            Memuat sistem BK-Connect...
+            Memuat sistem Student Advisor Center...
           </p>
         </div>
       </div>
@@ -486,7 +486,7 @@ export default function HomePage() {
 
           {/* Compact Sneat Footer */}
           <footer className="pt-8 pb-2 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs print:hidden" style={{ color: "#a1acb8" }}>
-            <span>&copy; 2026 BK-Connect &middot; School Counseling Information System</span>
+            <span>&copy; 2026 Student Advisor Center &middot; Annual Counseling Record</span>
             <span>Powered by Supabase &amp; Cloudflare Workers</span>
           </footer>
         </div>

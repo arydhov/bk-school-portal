@@ -9,9 +9,9 @@ const publicSans = Public_Sans({
 });
 
 export const metadata: Metadata = {
-  title: "BK-Connect — Sistem Informasi Bimbingan Konseling Sekolah",
+  title: "Student Advisor Center — Annual Counseling Record",
   description:
-    "Platform terpadu manajemen bimbingan konseling, individual profiling record, dan database alumni sekolah.",
+    "Annual Counseling Record untuk manajemen bimbingan konseling, individual profiling record, dan database alumni sekolah.",
 };
 
 export default function RootLayout({
