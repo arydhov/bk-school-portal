@@ -647,10 +647,7 @@ export function AlumniDatabaseView({
 
       {/* TAB 1: GRAFIK SEBARAN ALUMNI */}
       {activeTab === "ANALYTICS" && (
-        <AlumniAnalyticsSection
-          alumni={alumni}
-          onOpenAlumniTable={() => setActiveTab("TABLE")}
-        />
+        <AlumniAnalyticsSection alumni={alumni} />
       )}
 
       {/* TAB 2: DATA TABLE ALUMNI */}

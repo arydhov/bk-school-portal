@@ -47,7 +47,6 @@ import {
 
 interface AlumniAnalyticsSectionProps {
   alumni: AlumniRecord[];
-  onOpenAlumniTable?: () => void;
 }
 
 type AnalyticsSourceMode = "ARCHIVE" | "LIVE";
@@ -55,7 +54,6 @@ type AbPtsView = "ABROAD_UNIV" | "PTS_UNIV";
 
 export function AlumniAnalyticsSection({
   alumni,
-  onOpenAlumniTable,
 }: AlumniAnalyticsSectionProps) {
   const [sourceMode, setSourceMode] = useState<AnalyticsSourceMode>("LIVE");
   const [dedupeMode, setDedupeMode] = useState<DedupeFilterMode>("EXACT_CAMPUS");
@@ -580,116 +578,113 @@ export function AlumniAnalyticsSection({
   return (
     <div className="space-y-6">
       {/* Mode & Deduplication Toolbar */}
-      <div className="sneat-card p-4 flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setSourceMode("LIVE")}
-            className={`flex items-center gap-2 px-3.5 py-2 rounded-md text-xs font-semibold transition-all ${
-              sourceMode === "LIVE"
-                ? "text-white shadow-sm"
-                : "bg-[#f5f5f9] text-[#566a7f] hover:bg-[#ebeef0]"
-            }`}
-            style={
-              sourceMode === "LIVE"
-                ? { background: "#696cff", boxShadow: "0 2px 6px rgba(105,108,255,0.35)" }
-                : undefined
-            }
-          >
-            <Database className="w-3.5 h-3.5" />
-            <span>Data Live Portal ({alumni.length} Terdata Real)</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setSourceMode("ARCHIVE")}
-            className={`flex items-center gap-2 px-3.5 py-2 rounded-md text-xs font-semibold transition-all ${
-              sourceMode === "ARCHIVE"
-                ? "text-white shadow-sm"
-                : "bg-[#f5f5f9] text-[#566a7f] hover:bg-[#ebeef0]"
-            }`}
-            style={
-              sourceMode === "ARCHIVE"
-                ? { background: "#696cff", boxShadow: "0 2px 6px rgba(105,108,255,0.35)" }
-                : undefined
-            }
-          >
-            <Archive className="w-3.5 h-3.5" />
-            <span>Rekap Sheet PTN (Akt 1–10)</span>
-          </button>
-
-          {onOpenAlumniTable && (
+      <div className="sneat-card p-4 space-y-3.5">
+        {/* Baris 1: Segmented Source Switcher & Cetak Grafik */}
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-3.5 border-b border-[#eceef1]">
+          <div className="inline-flex flex-wrap sm:flex-nowrap items-center p-1 rounded-lg bg-[#f5f5f9] gap-1 w-full sm:w-auto">
             <button
               type="button"
-              onClick={onOpenAlumniTable}
-              className="px-3 py-2 rounded-md bg-[#edfbf3] border border-[#c3eeaa] text-xs font-semibold text-[#52a822] hover:bg-[#daf7c8]"
+              onClick={() => setSourceMode("LIVE")}
+              className={`flex-1 sm:flex-initial flex items-center justify-center gap-2 px-3.5 py-2 rounded-md text-xs font-semibold transition-all cursor-pointer ${
+                sourceMode === "LIVE"
+                  ? "bg-white text-[#696cff] shadow-sm"
+                  : "text-[#697a8d] hover:text-[#384551]"
+              }`}
             >
-              Lihat List Siswa ({alumni.length}) &rarr;
+              <Database className="w-3.5 h-3.5 shrink-0" />
+              <span>Data Live Portal ({alumni.length})</span>
             </button>
-          )}
-        </div>
 
-        <div className="flex flex-wrap items-center gap-2 print:hidden">
-          <div className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-[#edfbf3] border border-[#c3eeaa]">
-            <ShieldCheck className="w-3.5 h-3.5 text-[#52a822] shrink-0" />
-            <select
-              aria-label="Filter Nama Ganda"
-              value={dedupeMode}
-              onChange={(e) => setDedupeMode(e.target.value as DedupeFilterMode)}
-              className="bg-transparent text-xs font-semibold text-[#384551] focus:outline-none cursor-pointer"
+            <button
+              type="button"
+              onClick={() => setSourceMode("ARCHIVE")}
+              className={`flex-1 sm:flex-initial flex items-center justify-center gap-2 px-3.5 py-2 rounded-md text-xs font-semibold transition-all cursor-pointer ${
+                sourceMode === "ARCHIVE"
+                  ? "bg-white text-[#696cff] shadow-sm"
+                  : "text-[#697a8d] hover:text-[#384551]"
+              }`}
             >
-              <option value="EXACT_CAMPUS">
-                Filter Duplikat: Nama+Kampus Unik (Rekomendasi)
-              </option>
-              <option value="STRICT_STUDENT">
-                Filter Ketat: 1 Siswa = 1 Entri Unik
-              </option>
-              <option value="RAW">
-                Tanpa Filter (Data Mentah Excel)
-              </option>
-            </select>
+              <Archive className="w-3.5 h-3.5 shrink-0" />
+              <span>Rekap Sheet PTN (Akt 1–10)</span>
+            </button>
           </div>
-
-          {sourceMode === "LIVE" && (
-            <>
-              <div className="flex items-center gap-1 text-xs font-medium text-[#566a7f]">
-                <Filter className="w-3.5 h-3.5 text-[#a1acb8]" />
-              </div>
-              <select
-                value={liveCohortFilter}
-                onChange={(e) => setLiveCohortFilter(e.target.value)}
-                className="sneat-input !w-auto px-3 py-1.5 text-xs font-medium cursor-pointer"
-              >
-                <option value="ALL">Semua Angkatan</option>
-                {liveCohorts.map((c) => (
-                  <option key={c} value={String(c)}>
-                    Angkatan {c}
-                  </option>
-                ))}
-              </select>
-              <select
-                value={livePathwayFilter}
-                onChange={(e) => setLivePathwayFilter(e.target.value)}
-                className="sneat-input !w-auto px-3 py-1.5 text-xs font-medium cursor-pointer"
-              >
-                <option value="ALL">Semua Jalur</option>
-                <option value="PTN">PTN</option>
-                <option value="PTS">PTS</option>
-                <option value="Luar Negeri">Luar Negeri</option>
-                <option value="Kedinasan">Kedinasan</option>
-                <option value="Bekerja / Wirausaha">Bekerja / Wirausaha</option>
-              </select>
-            </>
-          )}
 
           <button
             type="button"
             onClick={() => window.print()}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-[#d9dee3] bg-white hover:bg-[#f5f5f9] text-xs font-semibold text-[#566a7f]"
+            className="print:hidden self-start sm:self-auto flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-md border border-[#d9dee3] bg-white hover:bg-[#f5f5f9] text-xs font-semibold text-[#566a7f] transition-colors shrink-0 cursor-pointer"
           >
             <Printer className="w-3.5 h-3.5" />
             <span>Cetak Grafik</span>
           </button>
+        </div>
+
+        {/* Baris 2: Filter Dropdown Seragam & Info Ringkas */}
+        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2.5 print:hidden">
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="inline-flex items-center gap-1.5 h-9 px-3 rounded-md border border-[#d9dee3] bg-white hover:border-[#b4bdc6] transition-colors max-w-full">
+              <ShieldCheck className="w-3.5 h-3.5 text-[#696cff] shrink-0" />
+              <select
+                aria-label="Filter Nama Ganda"
+                value={dedupeMode}
+                onChange={(e) => setDedupeMode(e.target.value as DedupeFilterMode)}
+                className="bg-transparent text-xs font-semibold text-[#384551] focus:outline-none cursor-pointer pr-1 max-w-full truncate"
+              >
+                <option value="EXACT_CAMPUS">
+                  Mode: Nama + Kampus Unik
+                </option>
+                <option value="STRICT_STUDENT">
+                  Mode: 1 Siswa = 1 Entri
+                </option>
+                <option value="RAW">
+                  Mode: Data Mentah Excel
+                </option>
+              </select>
+            </div>
+
+            {sourceMode === "LIVE" && (
+              <>
+                <select
+                  aria-label="Filter Angkatan"
+                  value={liveCohortFilter}
+                  onChange={(e) => setLiveCohortFilter(e.target.value)}
+                  className="sneat-input !w-auto h-9 px-3 text-xs font-medium cursor-pointer"
+                >
+                  <option value="ALL">Semua Angkatan</option>
+                  {liveCohorts.map((c) => (
+                    <option key={c} value={String(c)}>
+                      Angkatan {c}
+                    </option>
+                  ))}
+                </select>
+
+                <select
+                  aria-label="Filter Jalur Masuk"
+                  value={livePathwayFilter}
+                  onChange={(e) => setLivePathwayFilter(e.target.value)}
+                  className="sneat-input !w-auto h-9 px-3 text-xs font-medium cursor-pointer"
+                >
+                  <option value="ALL">Semua Jalur</option>
+                  <option value="PTN">PTN</option>
+                  <option value="PTS">PTS</option>
+                  <option value="Luar Negeri">Luar Negeri</option>
+                  <option value="Kedinasan">Kedinasan</option>
+                  <option value="Bekerja / Wirausaha">Bekerja / Wirausaha</option>
+                </select>
+              </>
+            )}
+          </div>
+
+          <div className="flex items-center gap-1.5 text-xs text-[#8592a3]">
+            <Filter className="w-3.5 h-3.5 text-[#a1acb8] shrink-0" />
+            <span>
+              Menampilkan{" "}
+              <strong className="text-[#384551]">
+                {sourceMode === "LIVE" ? filteredLiveAlumni.length : archiveTotalDisplayed}
+              </strong>{" "}
+              entri
+            </span>
+          </div>
         </div>
       </div>
 
