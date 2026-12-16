@@ -13,6 +13,7 @@ import {
   LogOut,
   X,
   BarChart3,
+  BookOpen,
 } from "lucide-react";
 
 export type AppView =
@@ -21,7 +22,8 @@ export type AppView =
   | "COUNSELING_RECAP"
   | "COUNSELING_FORM"
   | "PROFILING_VIEW"
-  | "ALUMNI_VIEW";
+  | "ALUMNI_VIEW"
+  | "RPL_VIEW";
 
 interface SidebarProps {
   activeView: AppView;
@@ -80,6 +82,7 @@ export function Sidebar({
     },
     { id: "PROFILING_VIEW", label: "Profiling Record", icon: Users },
     { id: "ALUMNI_VIEW", label: "Database Alumni", icon: GraduationCap },
+    { id: "RPL_VIEW", label: "Program & RPL BK", icon: BookOpen },
   ];
 
   const visibleItems = navItems.filter(

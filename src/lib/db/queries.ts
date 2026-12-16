@@ -148,14 +148,17 @@ export async function getPortalDataForUser(currentUser: {
       ? reportRows.filter((r) => mappedStudents.some((s) => s.id === r.student_id))
       : reportRows;
 
-  const reportIds = visibleReportRows.map((r) => r.id);
-  const attachmentRows =
-    reportIds.length > 0
+  const reportIdSet = new Set(visibleReportRows.map((r) => r.id));
+  const rawAttachmentRows =
+    reportIdSet.size > 0
       ? await sbSelect<DbAttachment>(
           "report_attachments",
-          `report_id=in.(${reportIds.join(",")})&select=id,report_id,file_name,file_url`
+          "select=id,report_id,file_name,file_url"
         )
       : [];
+  const attachmentRows = rawAttachmentRows.filter((att) =>
+    reportIdSet.has(att.report_id)
+  );
 
   const photosByReportId = new Map<string, EvidencePhoto[]>();
   for (const att of attachmentRows) {

@@ -47,13 +47,17 @@ import {
 
 interface AlumniAnalyticsSectionProps {
   alumni: AlumniRecord[];
+  onOpenAlumniTable?: () => void;
 }
 
 type AnalyticsSourceMode = "ARCHIVE" | "LIVE";
 type AbPtsView = "ABROAD_UNIV" | "PTS_UNIV";
 
-export function AlumniAnalyticsSection({ alumni }: AlumniAnalyticsSectionProps) {
-  const [sourceMode, setSourceMode] = useState<AnalyticsSourceMode>("ARCHIVE");
+export function AlumniAnalyticsSection({
+  alumni,
+  onOpenAlumniTable,
+}: AlumniAnalyticsSectionProps) {
+  const [sourceMode, setSourceMode] = useState<AnalyticsSourceMode>("LIVE");
   const [dedupeMode, setDedupeMode] = useState<DedupeFilterMode>("EXACT_CAMPUS");
   const [selectedCampusCode, setSelectedCampusCode] = useState<string>("UI");
   const [selectedLiveCampus, setSelectedLiveCampus] = useState<string>("");
@@ -580,24 +584,6 @@ export function AlumniAnalyticsSection({ alumni }: AlumniAnalyticsSectionProps) 
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
-            onClick={() => setSourceMode("ARCHIVE")}
-            className={`flex items-center gap-2 px-3.5 py-2 rounded-md text-xs font-semibold transition-all ${
-              sourceMode === "ARCHIVE"
-                ? "text-white shadow-sm"
-                : "bg-[#f5f5f9] text-[#566a7f] hover:bg-[#ebeef0]"
-            }`}
-            style={
-              sourceMode === "ARCHIVE"
-                ? { background: "#696cff", boxShadow: "0 2px 6px rgba(105,108,255,0.35)" }
-                : undefined
-            }
-          >
-            <Archive className="w-3.5 h-3.5" />
-            <span>Arsip Historis Angkatan 1–10 (SAC)</span>
-          </button>
-
-          <button
-            type="button"
             onClick={() => setSourceMode("LIVE")}
             className={`flex items-center gap-2 px-3.5 py-2 rounded-md text-xs font-semibold transition-all ${
               sourceMode === "LIVE"
@@ -611,8 +597,36 @@ export function AlumniAnalyticsSection({ alumni }: AlumniAnalyticsSectionProps) 
             }
           >
             <Database className="w-3.5 h-3.5" />
-            <span>Data Live Portal ({alumni.length} Terdata)</span>
+            <span>Data Live Portal ({alumni.length} Terdata Real)</span>
           </button>
+
+          <button
+            type="button"
+            onClick={() => setSourceMode("ARCHIVE")}
+            className={`flex items-center gap-2 px-3.5 py-2 rounded-md text-xs font-semibold transition-all ${
+              sourceMode === "ARCHIVE"
+                ? "text-white shadow-sm"
+                : "bg-[#f5f5f9] text-[#566a7f] hover:bg-[#ebeef0]"
+            }`}
+            style={
+              sourceMode === "ARCHIVE"
+                ? { background: "#696cff", boxShadow: "0 2px 6px rgba(105,108,255,0.35)" }
+                : undefined
+            }
+          >
+            <Archive className="w-3.5 h-3.5" />
+            <span>Rekap Sheet PTN (Akt 1–10)</span>
+          </button>
+
+          {onOpenAlumniTable && (
+            <button
+              type="button"
+              onClick={onOpenAlumniTable}
+              className="px-3 py-2 rounded-md bg-[#edfbf3] border border-[#c3eeaa] text-xs font-semibold text-[#52a822] hover:bg-[#daf7c8]"
+            >
+              Lihat List Siswa ({alumni.length}) &rarr;
+            </button>
+          )}
         </div>
 
         <div className="flex flex-wrap items-center gap-2 print:hidden">

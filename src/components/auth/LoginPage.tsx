@@ -58,12 +58,6 @@ export function LoginPage({ onLoginSuccess }: LoginPageProps) {
     }
   };
 
-  const quickFill = (demoEmail: string, demoPass: string) => {
-    setEmail(demoEmail);
-    setPassword(demoPass);
-    setError(null);
-  };
-
   return (
     <div className="min-h-screen flex bg-[#f5f5f9]">
       {/* Left Cover Showcase (Light Sneat Style) */}
@@ -270,35 +264,14 @@ export function LoginPage({ onLoginSuccess }: LoginPageProps) {
             </button>
           </form>
 
-          {/* Quick Demo Credentials */}
-          <div className="mt-7 p-4 rounded-lg bg-[#f5f5f9]">
-            <p
-              className="text-[11px] font-semibold uppercase tracking-wider mb-2.5"
-              style={{ color: "#697a8d" }}
-            >
-              Akun Demo (Klik untuk isi otomatis)
+          {/* Official Access Notice */}
+          <div className="mt-7 p-4 rounded-lg bg-[#f5f5f9] border border-[#eceef1] flex items-start gap-2.5 text-xs">
+            <ShieldCheck className="w-4 h-4 text-[#696cff] shrink-0 mt-0.5" />
+            <p style={{ color: "#697a8d" }}>
+              <strong>Akses Terlindungi:</strong> Portal ini terhubung dengan data riil{" "}
+              <em>Student Advisor Center (SAC)</em> dan hanya dapat diakses menggunakan akun resmi
+              Guru BK, Pimpinan Sekolah (BOD), serta Orang Tua/Wali Murid terdaftar.
             </p>
-            <div className="space-y-1.5 text-xs">
-              {[
-                { label: "Guru BK", email: "javier.bk@sekolah.sch.id", pass: "bk123", badge: "bg-label-primary" },
-                { label: "Pimpinan BOD", email: "bod@sekolah.sch.id", pass: "bod123", badge: "bg-label-warning" },
-                { label: "Wali Murid", email: "ortu.zufan@gmail.com", pass: "ortu123", badge: "bg-label-success" },
-              ].map((acc) => (
-                <button
-                  key={acc.email}
-                  type="button"
-                  onClick={() => quickFill(acc.email, acc.pass)}
-                  className="w-full flex items-center justify-between px-2.5 py-1.5 rounded bg-white hover:bg-[#e7e7ff]/40 transition-colors text-left"
-                >
-                  <span className="truncate font-medium" style={{ color: "#384551" }}>
-                    {acc.email}
-                  </span>
-                  <span className={`text-[10px] font-semibold px-1.5 py-0.5 rounded shrink-0 ml-2 ${acc.badge}`}>
-                    {acc.label}
-                  </span>
-                </button>
-              ))}
-            </div>
           </div>
         </div>
       </div>

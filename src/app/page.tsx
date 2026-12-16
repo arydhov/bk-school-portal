@@ -13,6 +13,7 @@ import { DetailModal } from "@/components/counseling/DetailModal";
 import { IndividualProfilingView } from "@/components/profiling/IndividualProfilingView";
 import { AlumniDatabaseView } from "@/components/alumni/AlumniDatabaseView";
 import { CounselingAnalyticsView } from "@/components/analytics/CounselingAnalyticsView";
+import { ProgramRplView } from "@/components/rpl/ProgramRplView";
 import { CheckCircle, AlertCircle } from "lucide-react";
 
 interface PortalDataPayload {
@@ -515,6 +516,8 @@ export default function HomePage() {
                 }}
               />
             )}
+
+            {currentView === "RPL_VIEW" && <ProgramRplView />}
           </main>
 
           {/* Compact Sneat Footer */}

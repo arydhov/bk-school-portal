@@ -168,6 +168,8 @@ export function AlumniDatabaseView({
   const [pathwayFilter, setPathwayFilter] = useState("ALL");
   const [subPathwayFilter, setSubPathwayFilter] = useState("ALL");
   const [duplicateFilter, setDuplicateFilter] = useState<"ALL" | "UNIQUE" | "DUPLICATES_ONLY">("ALL");
+  const [pageSize, setPageSize] = useState<number>(50);
+  const [currentPage, setCurrentPage] = useState<number>(1);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [detailAlumni, setDetailAlumni] = useState<AlumniRecord | null>(null);
@@ -270,6 +272,11 @@ export function AlumniDatabaseView({
     subPathwayFilter,
     duplicateFilter,
   ]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredAlumni.length / pageSize));
+  const safePage = Math.min(currentPage, totalPages);
+  const pageStartIdx = (safePage - 1) * pageSize;
+  const paginatedAlumni = filteredAlumni.slice(pageStartIdx, pageStartIdx + pageSize);
 
   const totalAlumni = alumni.length;
   const ptnKedinasanCount = alumni.filter(
@@ -377,6 +384,11 @@ export function AlumniDatabaseView({
       a.contact || "",
       a.notes || "",
     ]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredAlumni.length / pageSize));
+  const safePage = Math.min(currentPage, totalPages);
+  const pageStartIdx = (safePage - 1) * pageSize;
+  const paginatedAlumni = filteredAlumni.slice(pageStartIdx, pageStartIdx + pageSize);
     const csvContent =
       "\uFEFF" +
       [headers, ...rows].map((row) => row.map(escapeCell).join(",")).join("\r\n");
@@ -634,7 +646,12 @@ export function AlumniDatabaseView({
       </div>
 
       {/* TAB 1: GRAFIK SEBARAN ALUMNI */}
-      {activeTab === "ANALYTICS" && <AlumniAnalyticsSection alumni={alumni} />}
+      {activeTab === "ANALYTICS" && (
+        <AlumniAnalyticsSection
+          alumni={alumni}
+          onOpenAlumniTable={() => setActiveTab("TABLE")}
+        />
+      )}
 
       {/* TAB 2: DATA TABLE ALUMNI */}
       {activeTab === "TABLE" && (
@@ -758,8 +775,9 @@ export function AlumniDatabaseView({
 
           {/* MOBILE CARD VIEW (< md) */}
           <div className="md:hidden divide-y divide-[#eceef1]">
-            {filteredAlumni.length > 0 ? (
-              filteredAlumni.map((a) => {
+            {paginatedAlumni.length > 0 ? (
+              paginatedAlumni.map((a, idx) => {
+                const rowNo = pageStartIdx + idx + 1;
                 const isSelected = selectedId === a.id;
                 const cohort = getAlumniCohort(a);
                 const subPathway = getAlumniSubPathway(a);
@@ -779,6 +797,7 @@ export function AlumniDatabaseView({
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="text-[11px] font-bold text-[#a1acb8]">#{rowNo}</span>
                           <p className="font-semibold text-sm truncate" style={{ color: "#384551" }}>
                             {a.fullName}
                           </p>
@@ -840,6 +859,9 @@ export function AlumniDatabaseView({
             <table className="w-full text-left text-sm">
               <thead>
                 <tr className="border-b border-[#eceef1] bg-[#f9fafb]">
+                  <th className="px-3 lg:px-4 py-3.5 text-[11px] font-semibold uppercase tracking-wider w-12 text-center" style={{ color: "#566a7f" }}>
+                    No
+                  </th>
                   <th className="px-4 lg:px-5 py-3.5 text-[11px] font-semibold uppercase tracking-wider" style={{ color: "#566a7f" }}>
                     Angkatan
                   </th>
@@ -858,14 +880,21 @@ export function AlumniDatabaseView({
                 </tr>
               </thead>
               <tbody>
-                {filteredAlumni.length > 0 ? (
-                  filteredAlumni.map((a, i) => {
+                {paginatedAlumni.length > 0 ? (
+                  paginatedAlumni.map((a, i) => {
                     const isSelected = selectedId === a.id;
+                    const rowNo = pageStartIdx + i + 1;
                     const cohort = getAlumniCohort(a);
                     const subPathway = getAlumniSubPathway(a);
                     const dupInfo = duplicateSummary.byStudentName.get(
                       normalizeStudentNameKey(a.fullName)
                     );
+                    const cohortStyle =
+                      cohort === 10
+                        ? { bg: "#fff0e1", text: "#d95d16", border: "#ffd3b6" }
+                        : cohort === 9
+                          ? { bg: "#fef9c3", text: "#a16207", border: "#fde047" }
+                          : { bg: "#e7e7ff", text: "#5f61e6", border: "#d0d1ff" };
                     return (
                       <React.Fragment key={a.id}>
                         <tr
@@ -874,19 +903,29 @@ export function AlumniDatabaseView({
                           style={{
                             borderBottom: isSelected
                               ? "none"
-                              : i < filteredAlumni.length - 1
+                              : i < paginatedAlumni.length - 1
                                 ? "1px solid #eceef1"
                                 : "none",
                             background: isSelected ? "#e8fadf" : undefined,
                             boxShadow: isSelected ? "inset 3px 0 0 #71dd37" : "none",
                           }}
                         >
+                          <td className="px-3 lg:px-4 py-3.5 text-center text-xs font-semibold tabular-nums" style={{ color: "#8592a3" }}>
+                            {rowNo}
+                          </td>
                           <td className="px-4 lg:px-5 py-3.5 whitespace-nowrap">
-                            <span className="flex items-center font-semibold text-xs" style={{ color: "#696cff" }}>
-                              <GraduationCap className="w-4 h-4 mr-1.5" />
+                            <span
+                              className="inline-flex items-center px-2 py-0.5 rounded border font-semibold text-xs"
+                              style={{
+                                background: cohortStyle.bg,
+                                color: cohortStyle.text,
+                                borderColor: cohortStyle.border,
+                              }}
+                            >
+                              <GraduationCap className="w-3.5 h-3.5 mr-1" />
                               {cohort ? `Akt ${cohort}` : a.graduationYear}
                             </span>
-                            <span className="text-[11px] block pl-5" style={{ color: "#a1acb8" }}>
+                            <span className="text-[11px] block mt-0.5 pl-1" style={{ color: "#a1acb8" }}>
                               {a.graduationYear}
                             </span>
                           </td>
@@ -942,11 +981,11 @@ export function AlumniDatabaseView({
                         {isSelected && (
                           <tr style={{ background: "#daf7c8", boxShadow: "inset 3px 0 0 #71dd37" }}>
                             <td
-                              colSpan={5}
+                              colSpan={6}
                               className="px-4 lg:px-5 py-2.5"
                               style={{
                                 borderBottom:
-                                  i < filteredAlumni.length - 1 ? "1px solid #c3eeaa" : "none",
+                                  i < paginatedAlumni.length - 1 ? "1px solid #c3eeaa" : "none",
                               }}
                             >
                               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -963,7 +1002,7 @@ export function AlumniDatabaseView({
                   })
                 ) : (
                   <tr>
-                    <td colSpan={5} className="px-5 py-10 text-center text-sm" style={{ color: "#a1acb8" }}>
+                    <td colSpan={6} className="px-5 py-10 text-center text-sm" style={{ color: "#a1acb8" }}>
                       Tidak ada data alumni yang sesuai filter.
                     </td>
                   </tr>
@@ -971,6 +1010,60 @@ export function AlumniDatabaseView({
               </tbody>
             </table>
           </div>
+
+          {/* Pagination Footer */}
+          {filteredAlumni.length > 0 && (
+            <div className="px-4 lg:px-5 py-3.5 border-t border-[#eceef1] bg-[#fafbfc] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+              <div className="flex flex-wrap items-center gap-3 text-xs" style={{ color: "#697a8d" }}>
+                <span>
+                  Menampilkan{" "}
+                  <strong style={{ color: "#384551" }}>
+                    {pageStartIdx + 1}–{Math.min(pageStartIdx + paginatedAlumni.length, filteredAlumni.length)}
+                  </strong>{" "}
+                  dari <strong style={{ color: "#384551" }}>{filteredAlumni.length}</strong> baris
+                </span>
+                <select
+                  aria-label="Jumlah baris per halaman"
+                  value={pageSize}
+                  onChange={(e) => {
+                    setPageSize(Number(e.target.value));
+                    setCurrentPage(1);
+                  }}
+                  className="px-2.5 py-1 rounded-md border border-[#d9dee3] bg-white text-xs font-medium outline-none focus:border-[#696cff]"
+                  style={{ color: "#566a7f" }}
+                >
+                  <option value={50}>50 / hal</option>
+                  <option value={100}>100 / hal</option>
+                  <option value={250}>250 / hal</option>
+                  <option value={9999}>Semua ({filteredAlumni.length})</option>
+                </select>
+              </div>
+
+              <div className="flex items-center justify-between sm:justify-end gap-2">
+                <span className="text-xs font-medium mr-1" style={{ color: "#697a8d" }}>
+                  Halaman <strong style={{ color: "#384551" }}>{safePage}</strong> / {totalPages}
+                </span>
+                <button
+                  type="button"
+                  disabled={safePage <= 1}
+                  onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                  className="px-3 py-1.5 rounded-md text-xs font-semibold border border-[#d9dee3] bg-white transition-colors disabled:opacity-40 disabled:cursor-not-allowed hover:bg-[#f5f5f9]"
+                  style={{ color: "#566a7f" }}
+                >
+                  &larr; Sebelumnya
+                </button>
+                <button
+                  type="button"
+                  disabled={safePage >= totalPages}
+                  onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                  className="px-3 py-1.5 rounded-md text-xs font-semibold border border-[#d9dee3] bg-white transition-colors disabled:opacity-40 disabled:cursor-not-allowed hover:bg-[#f5f5f9]"
+                  style={{ color: "#566a7f" }}
+                >
+                  Berikutnya &rarr;
+                </button>
+              </div>
+            </div>
+          )}
         </div>
       )}
 

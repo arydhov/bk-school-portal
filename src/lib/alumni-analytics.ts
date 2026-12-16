@@ -143,6 +143,12 @@ export function normalizeCampusShortName(institution: string): string {
   if (u.includes("PENDIDIKAN INDONESIA") || /\bUPI\b/.test(u)) return "UPI";
   if (u.includes("UDAYANA") || /\bUNUD\b/.test(u)) return "UDAYANA (UNUD)";
   if (u.includes("BINUS") || u.includes("BINA NUSANTARA")) return "BINUS";
+  if (u.includes("MERCUBUANA") || u.includes("MERCU BUANA")) return "Mercu Buana";
+  if (u.includes("TARUMANAGARA") || u.includes("TARUMANEGARA") || /\bUNTAR\b/.test(u)) return "UNTAR";
+  if (u.includes("ATMAJAYA") || u.includes("ATMA JAYA")) return "Atma Jaya";
+  if (u.includes("PARAHYANGAN") || /\bUNPAR\b/.test(u)) return "UNPAR";
+  if (u.includes("MUHAMMADIYAH JAKARTA") || /\bUMJ\b/.test(u)) return "UMJ";
+  if (u.includes("PEMBANGUNAN JAYA") || /\bUPJ\b/.test(u)) return "UPJ";
   if (u.includes("TELKOM")) return "Telkom Univ";
   if (u.includes("TRISAKTI")) return "Trisakti";
   if (u.includes("PRASETIYA MULYA") || u.includes("PRASETYA MULYA")) return "Prasetiya Mulya";
