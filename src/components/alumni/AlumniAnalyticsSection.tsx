@@ -622,13 +622,13 @@ export function AlumniAnalyticsSection({
         {/* Baris 2: Filter Dropdown Seragam & Info Ringkas */}
         <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2.5 print:hidden">
           <div className="flex flex-wrap items-center gap-2">
-            <div className="inline-flex items-center gap-1.5 h-9 px-3 rounded-md border border-[#d9dee3] bg-white hover:border-[#b4bdc6] transition-colors max-w-full">
+            <div className="inline-flex items-center gap-1.5 px-3 py-2 rounded-md border border-[#d9dee3] bg-white hover:border-[#b4bdc6] transition-colors max-w-full">
               <ShieldCheck className="w-3.5 h-3.5 text-[#696cff] shrink-0" />
               <select
                 aria-label="Filter Nama Ganda"
                 value={dedupeMode}
                 onChange={(e) => setDedupeMode(e.target.value as DedupeFilterMode)}
-                className="bg-transparent text-xs font-semibold text-[#384551] focus:outline-none cursor-pointer pr-1 max-w-full truncate"
+                className="bg-transparent text-xs font-semibold text-[#384551] focus:outline-none cursor-pointer pr-1 max-w-full truncate leading-normal"
               >
                 <option value="EXACT_CAMPUS">
                   Mode: Nama + Kampus Unik
@@ -648,7 +648,7 @@ export function AlumniAnalyticsSection({
                   aria-label="Filter Angkatan"
                   value={liveCohortFilter}
                   onChange={(e) => setLiveCohortFilter(e.target.value)}
-                  className="sneat-input !w-auto h-9 px-3 text-xs font-medium cursor-pointer"
+                  className="sneat-input !w-auto px-3 py-2 text-xs font-medium cursor-pointer"
                 >
                   <option value="ALL">Semua Angkatan</option>
                   {liveCohorts.map((c) => (
@@ -662,7 +662,7 @@ export function AlumniAnalyticsSection({
                   aria-label="Filter Jalur Masuk"
                   value={livePathwayFilter}
                   onChange={(e) => setLivePathwayFilter(e.target.value)}
-                  className="sneat-input !w-auto h-9 px-3 text-xs font-medium cursor-pointer"
+                  className="sneat-input !w-auto px-3 py-2 text-xs font-medium cursor-pointer"
                 >
                   <option value="ALL">Semua Jalur</option>
                   <option value="PTN">PTN</option>
