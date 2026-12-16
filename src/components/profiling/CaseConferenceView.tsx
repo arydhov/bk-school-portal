@@ -318,11 +318,16 @@ export function CaseConferenceView({
         {/* Selector pills when multiple case conferences exist */}
         {filteredRecords.length > 0 && (
           <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-[#eceef1]">
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-[#a1acb8]">
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-[#a1acb8] w-full sm:w-auto">
               Dokumen Tersimpan ({filteredRecords.length}):
             </span>
             {filteredRecords.map((rec) => {
               const isSelected = activeRecord?.id === rec.id;
+              const shortStudent = rec.studentNames
+                .split("\n")[0]
+                .replace(/^\d+\.\s*/, "")
+                .replace(/\s*\([^)]*\)\s*/g, "")
+                .trim();
               return (
                 <button
                   key={rec.id}
@@ -331,13 +336,14 @@ export function CaseConferenceView({
                     setSelectedId(rec.id);
                     setConfirmDeleteId(null);
                   }}
-                  className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-all border ${
+                  title={`${rec.recordNumber} · ${shortStudent} · ${rec.classesInvolved}`}
+                  className={`max-w-full truncate px-3 py-1.5 rounded-md text-xs font-semibold transition-all border ${
                     isSelected
                       ? "bg-[#e7e7ff] text-[#696cff] border-[#696cff]/40"
                       : "bg-[#f9fafb] text-[#566a7f] border-[#eceef1] hover:bg-[#f5f5f9]"
                   }`}
                 >
-                  {rec.recordNumber} &middot; {rec.classesInvolved} ({rec.primaryDate})
+                  {rec.recordNumber} &middot; {shortStudent || rec.classesInvolved} ({rec.classesInvolved})
                 </button>
               );
             })}
@@ -364,7 +370,9 @@ export function CaseConferenceView({
                   </span>
                 </div>
                 <h3 className="text-base sm:text-lg font-bold tracking-tight text-[#384551] uppercase pt-1">
-                  Rapat Bersama Kepala Sekolah, Kesiswaan, Wali Kelas dan BK
+                  {activeRecord.recordNumber.startsWith("BAP/")
+                    ? "Berita Acara Laporan Pendalaman Kasus"
+                    : "Rapat Bersama Kepala Sekolah, Kesiswaan, Wali Kelas dan BK"}
                 </h3>
                 <p className="text-xs sm:text-sm font-semibold text-[#696cff]">
                   {activeRecord.title}
@@ -380,7 +388,10 @@ export function CaseConferenceView({
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3 mt-4 pt-4 border-t border-[#eceef1] text-xs">
               <div className="p-3 rounded-lg bg-white border border-[#eceef1]">
                 <span className="text-[10px] font-semibold uppercase tracking-wider text-[#a1acb8] flex items-center gap-1">
-                  <Calendar className="w-3.5 h-3.5 text-[#696cff]" /> Tanggal Pelaksanaan Meeting
+                  <Calendar className="w-3.5 h-3.5 text-[#696cff]" />{" "}
+                  {activeRecord.recordNumber.startsWith("BAP/")
+                    ? "Tanggal Pelaksanaan Konseling"
+                    : "Tanggal Pelaksanaan Meeting"}
                 </span>
                 <p className="font-semibold text-[#384551] mt-1">{activeRecord.meetingDates}</p>
               </div>
