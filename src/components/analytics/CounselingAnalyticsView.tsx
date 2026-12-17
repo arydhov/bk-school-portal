@@ -381,11 +381,11 @@ export function CounselingAnalyticsView({ reports }: CounselingAnalyticsViewProp
       ),
       ...statusData.map(
         (d) =>
-          `"Status Kasus","${d.name}",${d.value},${totalCount > 0 ? ((d.value / totalCount) * 100).toFixed(1) : 0}%`
+          `"Status Konseling","${d.name}",${d.value},${totalCount > 0 ? ((d.value / totalCount) * 100).toFixed(1) : 0}%`
       ),
       ...actionData.map(
         (d) =>
-          `"Tindakan Kasus","${d.name}",${d.value},${totalCount > 0 ? ((d.value / totalCount) * 100).toFixed(1) : 0}%`
+          `"Tindakan Konseling","${d.name}",${d.value},${totalCount > 0 ? ((d.value / totalCount) * 100).toFixed(1) : 0}%`
       ),
     ];
     const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" });
@@ -481,7 +481,7 @@ export function CounselingAnalyticsView({ reports }: CounselingAnalyticsViewProp
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
         <div className="sneat-card p-4">
           <p className="text-[11px] font-semibold uppercase tracking-wider" style={{ color: "#a1acb8" }}>
-            Total Kasus
+            Total Konseling
           </p>
           <p className="text-2xl font-bold mt-1" style={{ color: "#384551" }}>
             {totalCount}
@@ -610,16 +610,16 @@ export function CounselingAnalyticsView({ reports }: CounselingAnalyticsViewProp
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             <ChartCard
-              title="GRAFIK KASUS PER BULAN"
-              subtitle="Tren jumlah total kasus bimbingan konseling per bulan"
+              title="GRAFIK KONSELING PER BULAN"
+              subtitle="Tren jumlah total bimbingan konseling per bulan"
               height={320}
-              exportFileName="grafik-kasus-per-bulan"
+              exportFileName="grafik-konseling-per-bulan"
               option={buildMultiSeriesLineOption({
                 xLabels: monthLabels,
                 isMobile,
                 seriesList: [
                   {
-                    name: "Jumlah Kasus",
+                    name: "Jumlah Konseling",
                     color: "#4285F4",
                     values: monthlyTotals,
                   },
@@ -628,10 +628,10 @@ export function CounselingAnalyticsView({ reports }: CounselingAnalyticsViewProp
             />
 
             <ChartCard
-              title="PROPORSI KASUS PER BULAN"
-              subtitle="Perbandingan persentase distribusi kasus antarbulan"
+              title="PROPORSI KONSELING PER BULAN"
+              subtitle="Perbandingan persentase distribusi konseling antarbulan"
               height={320}
-              exportFileName="proporsi-kasus-per-bulan"
+              exportFileName="proporsi-konseling-per-bulan"
               option={buildPieOption({
                 data: monthPieData,
                 isMobile,
@@ -640,10 +640,10 @@ export function CounselingAnalyticsView({ reports }: CounselingAnalyticsViewProp
           </div>
 
           <ChartCard
-            title="REKAPITULASI ITEM KASUS"
+            title="REKAPITULASI ITEM KONSELING"
             subtitle="Pergerakan bulanan tiap kode indikator masalah (BR, SB, IR, UD, AA, IS, CP)"
             height={360}
-            exportFileName="rekapitulasi-item-kasus"
+            exportFileName="rekapitulasi-item-konseling"
             option={buildMultiSeriesLineOption({
               xLabels: monthLabels,
               isMobile,
@@ -653,10 +653,10 @@ export function CounselingAnalyticsView({ reports }: CounselingAnalyticsViewProp
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             <ChartCard
-              title="REKAPITULASI STATUS KASUS"
+              title="REKAPITULASI STATUS KONSELING"
               subtitle="Tren bulanan status penyelesaian (Case Closed, Monitoring, Referral)"
               height={320}
-              exportFileName="rekapitulasi-status-kasus"
+              exportFileName="rekapitulasi-status-konseling"
               option={buildMultiSeriesLineOption({
                 xLabels: monthLabels,
                 isMobile,
@@ -665,10 +665,10 @@ export function CounselingAnalyticsView({ reports }: CounselingAnalyticsViewProp
             />
 
             <ChartCard
-              title="REKAPITULASI STATUS KASUS PER BULAN"
+              title="REKAPITULASI STATUS KONSELING PER BULAN"
               subtitle="Perbandingan volume total terhadap status Case Closed, Monitoring & Referral"
               height={320}
-              exportFileName="rekapitulasi-status-kasus-per-bulan"
+              exportFileName="rekapitulasi-status-konseling-per-bulan"
               option={buildMultiSeriesLineOption({
                 xLabels: monthLabels,
                 isMobile,
@@ -695,7 +695,7 @@ export function CounselingAnalyticsView({ reports }: CounselingAnalyticsViewProp
             <ChartCard
               className="lg:col-span-7"
               title="SEBARAN DATA KONSELING PER KELAS"
-              subtitle={`Distribusi kasus tiap rombel kelas (${scopeLabel})`}
+              subtitle={`Distribusi konseling tiap rombel kelas (${scopeLabel})`}
               height={320}
               exportFileName="sebaran-konseling-per-kelas"
               option={buildVerticalBarOption({
@@ -707,10 +707,10 @@ export function CounselingAnalyticsView({ reports }: CounselingAnalyticsViewProp
             />
             <ChartCard
               className="lg:col-span-5"
-              title="SEBARAN KASUS PER TINGKAT"
+              title="SEBARAN KONSELING PER TINGKAT"
               subtitle="Proporsi siswa Kelas 10, 11, dan 12"
               height={320}
-              exportFileName="sebaran-kasus-per-tingkat"
+              exportFileName="sebaran-konseling-per-tingkat"
               option={buildPieOption({
                 data: gradePieData,
                 isMobile,
@@ -718,7 +718,7 @@ export function CounselingAnalyticsView({ reports }: CounselingAnalyticsViewProp
             />
           </div>
 
-          {/* Row 2: Aspek Masalah, Level Masalah, Metode Konseling & Status Kasus (2x2 balanced grid) */}
+          {/* Row 2: Aspek Masalah, Level Masalah, Metode Konseling & Status Konseling (2x2 balanced grid) */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             <ChartCard
               title="ASPEK MASALAH"
@@ -751,10 +751,10 @@ export function CounselingAnalyticsView({ reports }: CounselingAnalyticsViewProp
               })}
             />
             <ChartCard
-              title="STATUS KONSELING / KASUS"
+              title="STATUS KONSELING"
               subtitle="Case Closed, Monitoring, Referral"
               height={310}
-              exportFileName="sebaran-status-kasus"
+              exportFileName="sebaran-status-konseling"
               headerRight={
                 <div className="inline-flex rounded-md border border-[#d9dee3] overflow-hidden text-[11px]">
                   <button
@@ -851,12 +851,12 @@ export function CounselingAnalyticsView({ reports }: CounselingAnalyticsViewProp
             />
           </div>
 
-          {/* Row 4: Tindakan Kasus (Full width so 7 labels never clip) */}
+          {/* Row 4: Tindakan Konseling (Full width so 7 labels never clip) */}
           <ChartCard
-            title="TINDAKAN KASUS"
+            title="TINDAKAN KONSELING"
             subtitle="Clear, Nasihat, Surat Komitmen & SP"
             height={330}
-            exportFileName="sebaran-tindakan-kasus"
+            exportFileName="sebaran-tindakan-konseling"
             headerRight={
               <div className="inline-flex rounded-md border border-[#d9dee3] overflow-hidden text-[11px]">
                 <button
@@ -1043,13 +1043,13 @@ export function CounselingAnalyticsView({ reports }: CounselingAnalyticsViewProp
           {/* Tables 1.1 - 8 */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             <AnalisaTable
-              title="Tabel 1.1 : Analisa Jumlah Sebaran Kasus Per Tingkat"
+              title="Tabel 1.1 : Analisa Jumlah Sebaran Konseling Per Tingkat"
               colHeader="Tingkat"
               rows={gradePieData}
               total={totalCount}
             />
             <AnalisaTable
-              title="Tabel 1.2 : Analisa Sebaran Kasus Per Kelas"
+              title="Tabel 1.2 : Analisa Sebaran Konseling Per Kelas"
               colHeader="Kelas"
               rows={classBarData}
               total={totalCount}
@@ -1073,7 +1073,7 @@ export function CounselingAnalyticsView({ reports }: CounselingAnalyticsViewProp
               total={totalCount}
             />
             <AnalisaTable
-              title="Tabel 5 : Analisa Metode Penanganan Kasus"
+              title="Tabel 5 : Analisa Metode Penanganan Konseling"
               colHeader="Metode"
               rows={methodPieData}
               total={totalCount}
@@ -1085,19 +1085,19 @@ export function CounselingAnalyticsView({ reports }: CounselingAnalyticsViewProp
               total={totalCount}
             />
             <AnalisaTable
-              title="Tabel 7 : Analisa Status Kasus"
+              title="Tabel 7 : Analisa Status Konseling"
               colHeader="Status"
               rows={statusData}
               total={totalCount}
             />
             <AnalisaTable
-              title="Tabel 7.1 : Analisa Sebaran Tindakan Kasus"
+              title="Tabel 7.1 : Analisa Sebaran Tindakan Konseling"
               colHeader="Tindakan"
               rows={actionData}
               total={totalCount}
             />
             <AnalisaTable
-              title="Tabel 8 : Analisa Jumlah Kasus Per Bulan"
+              title="Tabel 8 : Analisa Jumlah Konseling Per Bulan"
               colHeader="Bulan"
               rows={monthPieData}
               total={cohortFilteredReports.length}

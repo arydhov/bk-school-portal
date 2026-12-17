@@ -368,7 +368,7 @@ export function DashboardOverview({
               style={{ color: "#696cff" }}
             >
               {onNavigateRecap && currentUser.role !== "WALI_MURID"
-                ? "Rekap 15 Grafik →"
+                ? "Rekap Grafik BK →"
                 : "Lihat Jurnal →"}
             </button>
           </div>
@@ -471,10 +471,10 @@ export function DashboardOverview({
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
           <ChartCard
             className="lg:col-span-7"
-            title="GRAFIK KASUS PER BULAN"
+            title="GRAFIK KONSELING PER BULAN"
             subtitle="Tren laporan konseling & penyelesaian Case Closed antarbulan"
             height={280}
-            exportFileName="dashboard-grafik-kasus-per-bulan"
+            exportFileName="dashboard-grafik-konseling-per-bulan"
             headerRight={
               onNavigateRecap ? (
                 <button
@@ -490,7 +490,7 @@ export function DashboardOverview({
               xLabels: monthlyTrend.labels,
               isMobile,
               seriesList: [
-                { name: "JUMLAH KASUS", color: "#4285F4", values: monthlyTrend.totals, isArea: true },
+                { name: "JUMLAH KONSELING", color: "#4285F4", values: monthlyTrend.totals, isArea: true },
                 { name: "CASE CLOSED", color: "#34A853", values: monthlyTrend.closed },
               ],
             })}
@@ -498,7 +498,7 @@ export function DashboardOverview({
 
           <ChartCard
             className="lg:col-span-5"
-            title={piePreviewMode === "LEVEL" ? "SEBARAN LEVEL MASALAH" : "SEBARAN KASUS PER TINGKAT"}
+            title={piePreviewMode === "LEVEL" ? "SEBARAN LEVEL MASALAH" : "SEBARAN KONSELING PER TINGKAT"}
             subtitle={
               piePreviewMode === "LEVEL"
                 ? "Ringan, Sedang, Berat, Khusus"
