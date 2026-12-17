@@ -6,7 +6,6 @@ import {
   CounselingReport,
   DropdownOptions,
   HomeVisitReport,
-  ProgramCategory,
   Student,
   UserRole,
 } from "@/types";
@@ -81,7 +80,6 @@ export function IndividualProfilingView({
   const [formNis, setFormNis] = useState("");
   const [formName, setFormName] = useState("");
   const [formClass, setFormClass] = useState("");
-  const [formProgramType, setFormProgramType] = useState<ProgramCategory>("FULLDAY");
   const [formTeacher, setFormTeacher] = useState("");
   const [formLearningStyle, setFormLearningStyle] = useState<Student["learningStyle"]>("Visual");
   const [formInterests, setFormInterests] = useState("");
@@ -118,7 +116,6 @@ export function IndividualProfilingView({
     setFormNis(String(Math.floor(20260000 + Math.random() * 9999)));
     setFormName("");
     setFormClass(options.classes[0] || "");
-    setFormProgramType("FULLDAY");
     setFormTeacher(options.homeroomTeachers[0] || "");
     setFormLearningStyle("Visual");
     setFormInterests("");
@@ -134,7 +131,6 @@ export function IndividualProfilingView({
     setFormNis(student.nis);
     setFormName(student.fullName);
     setFormClass(student.className);
-    setFormProgramType(student.programType || "FULLDAY");
     setFormTeacher(student.homeroomTeacher);
     setFormLearningStyle(student.learningStyle || "Visual");
     setFormInterests(student.interests || "");
@@ -154,7 +150,7 @@ export function IndividualProfilingView({
       nis: formNis.trim() || String(Math.floor(20260000 + Math.random() * 9999)),
       fullName: formName.trim(),
       className: formClass.trim(),
-      programType: formProgramType,
+      programType: "FULLDAY",
       homeroomTeacher: formTeacher.trim(),
       parentId: isCreatingNew ? undefined : activeStudent?.parentId,
       learningStyle: formLearningStyle,
@@ -673,32 +669,6 @@ export function IndividualProfilingView({
                   onAddNew={(v) => onAddNewOption("homeroomTeachers", v)}
                   required
                 />
-              </div>
-
-              <div>
-                <label className="block text-xs font-medium uppercase tracking-wide mb-1.5" style={{ color: "#566a7f" }}>
-                  Kategori Program Siswa
-                </label>
-                <div className="grid grid-cols-2 gap-3 max-w-sm">
-                  {(["FULLDAY", "BOARDING"] as ProgramCategory[]).map((cat) => {
-                    const active = formProgramType === cat;
-                    return (
-                      <button
-                        key={cat}
-                        type="button"
-                        onClick={() => setFormProgramType(cat)}
-                        className="py-2 px-3 rounded-md border text-xs font-semibold transition-all text-center"
-                        style={{
-                          background: active ? "#696cff" : "#ffffff",
-                          color: active ? "#ffffff" : "#566a7f",
-                          borderColor: active ? "#696cff" : "#d9dee3",
-                        }}
-                      >
-                        {cat === "FULLDAY" ? "FULLDAY" : "BOARDING (Ma'had)"}
-                      </button>
-                    );
-                  })}
-                </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

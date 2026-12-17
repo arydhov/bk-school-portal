@@ -4,7 +4,7 @@ export type ProblemLevel = "RINGAN" | "SEDANG" | "BERAT" | "KHUSUS";
 
 export type CaseStatus = "MONITORING" | "REFERRAL" | "CASE CLOSED" | "CLEAR";
 
-export type ProgramCategory = "FULLDAY" | "BOARDING";
+export type ProgramCategory = "FULLDAY";
 
 export interface User {
   id: string;

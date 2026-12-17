@@ -14,7 +14,7 @@ interface DbStudentRow {
   personality_notes: string | null;
   achievements: string | null;
   parent_phone: string | null;
-  metadata?: { programType?: "FULLDAY" | "BOARDING" } | null;
+  metadata?: { programType?: "FULLDAY" } | null;
 }
 
 export async function POST(req: Request) {
@@ -27,7 +27,7 @@ export async function POST(req: Request) {
     const body = (await req.json()) as {
       fullName?: string;
       className?: string;
-      programType?: "FULLDAY" | "BOARDING";
+      programType?: "FULLDAY";
       homeroomTeacher?: string;
       nis?: string;
       learningStyle?: string;
@@ -75,7 +75,7 @@ export async function POST(req: Request) {
       personality_notes: body.personalityNotes || null,
       achievements: body.achievements || null,
       parent_phone: body.parentPhone || null,
-      metadata: { programType: body.programType === "BOARDING" ? "BOARDING" : "FULLDAY" },
+      metadata: { programType: "FULLDAY" },
     });
 
     return NextResponse.json({
@@ -84,7 +84,7 @@ export async function POST(req: Request) {
         nis: created.nis,
         fullName: created.full_name,
         className: created.class_name,
-        programType: created.metadata?.programType || "FULLDAY",
+        programType: "FULLDAY",
         homeroomTeacher: created.homeroom_teacher,
         learningStyle: created.learning_style ?? undefined,
         interests: created.interests ?? undefined,

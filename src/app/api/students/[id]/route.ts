@@ -14,7 +14,7 @@ interface DbStudentRow {
   personality_notes: string | null;
   achievements: string | null;
   parent_phone: string | null;
-  metadata?: { programType?: "FULLDAY" | "BOARDING" } | null;
+  metadata?: { programType?: "FULLDAY" } | null;
 }
 
 export async function PUT(
@@ -31,7 +31,7 @@ export async function PUT(
     const body = (await req.json()) as {
       fullName?: string;
       className?: string;
-      programType?: "FULLDAY" | "BOARDING";
+      programType?: "FULLDAY";
       homeroomTeacher?: string;
       nis?: string;
       learningStyle?: string;
@@ -75,7 +75,7 @@ export async function PUT(
         personality_notes: body.personalityNotes || null,
         achievements: body.achievements || null,
         parent_phone: body.parentPhone || null,
-        metadata: { programType: body.programType === "BOARDING" ? "BOARDING" : "FULLDAY" },
+        metadata: { programType: "FULLDAY" },
       }
     );
 
@@ -93,7 +93,7 @@ export async function PUT(
         nis: updated.nis,
         fullName: updated.full_name,
         className: updated.class_name,
-        programType: updated.metadata?.programType || "FULLDAY",
+        programType: "FULLDAY",
         homeroomTeacher: updated.homeroom_teacher,
         learningStyle: updated.learning_style ?? undefined,
         interests: updated.interests ?? undefined,

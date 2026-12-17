@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useRef } from "react";
-import { Student, CounselingReport, DropdownOptions, ProblemLevel, CaseStatus, ProgramCategory, User, EvidencePhoto } from "@/types";
+import { Student, CounselingReport, DropdownOptions, ProblemLevel, CaseStatus, User, EvidencePhoto } from "@/types";
 import { CreatableCombobox } from "@/components/ui/CreatableCombobox";
 import { findIndicatorDef, getBehaviorItemsForIndicator, getIndicatorsForAspect } from "@/lib/taxonomy";
 import { Send, ArrowLeft, AlertCircle, Upload, X, Image as ImageIcon, UserPlus, Info } from "lucide-react";
@@ -80,7 +80,6 @@ export function CounselingForm({
   );
   const [studentName, setStudentName] = useState(initialData?.studentName || "");
   const [className, setClassName] = useState(initialData?.className || "");
-  const [programType, setProgramType] = useState<ProgramCategory>(initialData?.programType || "FULLDAY");
   const [homeroomTeacher, setHomeroomTeacher] = useState(initialData?.homeroomTeacher || "");
   const [aspect, setAspect] = useState(initialData?.aspect || options.aspects[0] || "PRIBADI");
   const [indicator, setIndicator] = useState(initialData?.indicator || options.indicators[0] || "");
@@ -134,7 +133,6 @@ export function CounselingForm({
     if (matched) {
       setClassName(matched.className);
       setHomeroomTeacher(matched.homeroomTeacher);
-      if (matched.programType) setProgramType(matched.programType);
     }
   };
 
@@ -225,7 +223,7 @@ export function CounselingForm({
           nis: String(Math.floor(20260000 + Math.random() * 9999)),
           fullName: studentName.trim(),
           className: className.trim(),
-          programType,
+          programType: "FULLDAY",
           homeroomTeacher: homeroomTeacher.trim(),
         });
       }
@@ -240,7 +238,7 @@ export function CounselingForm({
         studentId: finalStudentId,
         studentName: studentName.trim(),
         className: className.trim(),
-        programType,
+        programType: "FULLDAY",
         homeroomTeacher: homeroomTeacher.trim(),
         counselorId: initialData?.counselorId || currentUser.id,
         counselorName: initialData?.counselorName || currentUser.fullName,
@@ -360,31 +358,6 @@ export function CounselingForm({
               onAddNew={(v) => onAddNewOption("homeroomTeachers", v)}
               required
             />
-            <div className="sm:col-span-2">
-              <label className="block text-xs font-medium uppercase tracking-wide mb-2" style={{ color: "#566a7f" }}>
-                Kategori Program Siswa
-              </label>
-              <div className="grid grid-cols-2 gap-3 max-w-sm">
-                {(["FULLDAY", "BOARDING"] as ProgramCategory[]).map((cat) => {
-                  const active = programType === cat;
-                  return (
-                    <button
-                      key={cat}
-                      type="button"
-                      onClick={() => setProgramType(cat)}
-                      className="py-2 px-3 rounded-md border text-xs font-semibold transition-all text-center"
-                      style={{
-                        background: active ? "#696cff" : "#ffffff",
-                        color: active ? "#ffffff" : "#566a7f",
-                        borderColor: active ? "#696cff" : "#d9dee3",
-                      }}
-                    >
-                      {cat === "FULLDAY" ? "FULLDAY (Reguler)" : "BOARDING (Ma'had)"}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
           </div>
         </div>
 

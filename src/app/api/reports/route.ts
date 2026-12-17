@@ -12,7 +12,7 @@ interface DbStudentRow {
   full_name: string;
   class_name: string;
   homeroom_teacher: string;
-  metadata?: { programType?: "FULLDAY" | "BOARDING" } | null;
+  metadata?: { programType?: "FULLDAY" } | null;
 }
 
 interface DbReportRow {
@@ -30,7 +30,7 @@ interface DbReportRow {
   counselor_advice: string;
   status: string;
   action: string;
-  metadata?: { programType?: "FULLDAY" | "BOARDING" } | null;
+  metadata?: { programType?: "FULLDAY" } | null;
   created_at: string | null;
 }
 
@@ -45,7 +45,7 @@ export async function POST(req: Request) {
       studentId?: string;
       studentName?: string;
       className?: string;
-      programType?: "FULLDAY" | "BOARDING";
+      programType?: "FULLDAY";
       homeroomTeacher?: string;
       reportNumber?: string;
       counselingDate?: string;
@@ -115,16 +115,13 @@ export async function POST(req: Request) {
         full_name: studentName,
         class_name: className,
         homeroom_teacher: homeroomTeacher,
-        metadata: { programType: body.programType === "BOARDING" ? "BOARDING" : "FULLDAY" },
+        metadata: { programType: "FULLDAY" },
       });
       resolvedStudent = inserted[0];
       createdNewStudent = true;
     }
 
-    const programType =
-      body.programType === "BOARDING" || body.programType === "FULLDAY"
-        ? body.programType
-        : resolvedStudent.metadata?.programType || "FULLDAY";
+    const programType = "FULLDAY" as const;
 
     const [createdReport] = await sbInsert<DbReportRow>("counseling_reports", {
       report_number: body.reportNumber,
@@ -259,7 +256,7 @@ export async function POST(req: Request) {
         studentId: resolvedStudent.id,
         studentName: resolvedStudent.full_name,
         className: resolvedStudent.class_name,
-        programType: createdReport.metadata?.programType || programType,
+        programType,
         homeroomTeacher: resolvedStudent.homeroom_teacher,
         counselorId: sessionUser.id,
         counselorName: sessionUser.fullName,
@@ -281,7 +278,7 @@ export async function POST(req: Request) {
             nis: resolvedStudent.nis,
             fullName: resolvedStudent.full_name,
             className: resolvedStudent.class_name,
-            programType: resolvedStudent.metadata?.programType || programType,
+            programType,
             homeroomTeacher: resolvedStudent.homeroom_teacher,
           }
         : null,

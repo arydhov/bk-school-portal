@@ -11,7 +11,6 @@ import {
   normalizeLevelLabel,
   normalizeMethodLabel,
   normalizeStatusLabel,
-  resolveReportProgramType,
 } from "@/lib/taxonomy";
 import {
   CountDatum,
@@ -115,11 +114,10 @@ function AnalisaTable({
   );
 }
 
-export function CounselingAnalyticsView({ reports, students }: CounselingAnalyticsViewProps) {
+export function CounselingAnalyticsView({ reports }: CounselingAnalyticsViewProps) {
   const [activeTab, setActiveTab] = useState<AnalyticsTab>("DISTRIBUTION");
   const [monthFilter, setMonthFilter] = useState<string>("ALL");
   const [gradeFilter, setGradeFilter] = useState<string>("ALL");
-  const [programFilter, setProgramFilter] = useState<string>("ALL");
   const [indicatorStyle, setIndicatorStyle] = useState<"BAR" | "PIE">("BAR");
   const [statusStyle, setStatusStyle] = useState<"BAR" | "PIE">("BAR");
   const [actionStyle, setActionStyle] = useState<"BAR" | "PIE">("BAR");
@@ -132,11 +130,6 @@ export function CounselingAnalyticsView({ reports, students }: CounselingAnalyti
     return () => window.removeEventListener("resize", check);
   }, []);
 
-  const studentsById = useMemo(
-    () => new Map(students.map((s) => [s.id, s])),
-    [students]
-  );
-
   // Available months sorted chronologically
   const availableMonths = useMemo(() => {
     const keys = new Set<string>();
@@ -147,16 +140,13 @@ export function CounselingAnalyticsView({ reports, students }: CounselingAnalyti
     return Array.from(keys).sort();
   }, [reports]);
 
-  // Enriched + tier/program-filtered reports (used for Monthly Trends & Category Filter)
+  // Tier-filtered reports (used for Monthly Trends & Category Filter)
   const cohortFilteredReports = useMemo(() => {
     return reports.filter((r) => {
       const grade = getGradeTier(r.className);
-      const program = resolveReportProgramType(r, studentsById);
-      const matchGrade = gradeFilter === "ALL" || grade === gradeFilter;
-      const matchProgram = programFilter === "ALL" || program === programFilter;
-      return matchGrade && matchProgram;
+      return gradeFilter === "ALL" || grade === gradeFilter;
     });
-  }, [reports, studentsById, gradeFilter, programFilter]);
+  }, [reports, gradeFilter]);
 
   // Month-scoped reports (used for Distribution charts & KPIs)
   const activeReports = useMemo(() => {
@@ -193,15 +183,6 @@ export function CounselingAnalyticsView({ reports, students }: CounselingAnalyti
     });
     return base;
   }, [activeReports]);
-
-  const programPieData = useMemo(
-    () =>
-      countByKey(activeReports, (r) => resolveReportProgramType(r, studentsById), {
-        FULLDAY: "#4285F4",
-        BOARDING: "#EA4335",
-      }),
-    [activeReports, studentsById]
-  );
 
   const aspectPieData = useMemo(
     () =>
@@ -382,10 +363,6 @@ export function CounselingAnalyticsView({ reports, students }: CounselingAnalyti
         (d) =>
           `"Sebaran Tingkat","${d.name}",${d.value},${totalCount > 0 ? ((d.value / totalCount) * 100).toFixed(1) : 0}%`
       ),
-      ...programPieData.map(
-        (d) =>
-          `"Kategori Program","${d.name}",${d.value},${totalCount > 0 ? ((d.value / totalCount) * 100).toFixed(1) : 0}%`
-      ),
       ...aspectPieData.map(
         (d) =>
           `"Aspek Masalah","${d.name}",${d.value},${totalCount > 0 ? ((d.value / totalCount) * 100).toFixed(1) : 0}%`
@@ -445,7 +422,7 @@ export function CounselingAnalyticsView({ reports, students }: CounselingAnalyti
             Rekapitulasi &amp; Grafik Konseling
           </h2>
           <p className="text-sm mt-0.5" style={{ color: "#697a8d" }}>
-            Visualisasi otomatis 15 grafik rekapitulasi semester (CHART RK) &amp; laporan bulanan SAC GIS 2.
+            Visualisasi otomatis grafik rekapitulasi semester (CHART RK) &amp; laporan bulanan SAC GIS 2.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2 shrink-0">
@@ -495,15 +472,6 @@ export function CounselingAnalyticsView({ reports, students }: CounselingAnalyti
               <option value="10">Kelas 10 (X)</option>
               <option value="11">Kelas 11 (XI)</option>
               <option value="12">Kelas 12 (XII)</option>
-            </select>
-            <select
-              value={programFilter}
-              onChange={(e) => setProgramFilter(e.target.value)}
-              className="sneat-input !w-auto px-3 py-2 text-xs font-medium cursor-pointer"
-            >
-              <option value="ALL">Semua Program (Fullday/Boarding)</option>
-              <option value="FULLDAY">FULLDAY (Reguler)</option>
-              <option value="BOARDING">BOARDING (Ma&apos;had)</option>
             </select>
           </div>
         </div>
@@ -750,18 +718,8 @@ export function CounselingAnalyticsView({ reports, students }: CounselingAnalyti
             />
           </div>
 
-          {/* Row 2: Fullday vs Boarding + Aspek Masalah + Level Masalah (2-col wide cards so pie labels never clip) */}
+          {/* Row 2: Aspek Masalah, Level Masalah, Metode Konseling & Status Kasus (2x2 balanced grid) */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <ChartCard
-              title="KATEGORI KELAS (FULLDAY / BOARDING)"
-              subtitle="Perbandingan program Reguler & Ma'had"
-              height={310}
-              exportFileName="kategori-kelas-fullday-boarding"
-              option={buildPieOption({
-                data: programPieData,
-                isMobile,
-              })}
-            />
             <ChartCard
               title="ASPEK MASALAH"
               subtitle="Pribadi, Sosial, Belajar, Karir"
@@ -791,6 +749,48 @@ export function CounselingAnalyticsView({ reports, students }: CounselingAnalyti
                 data: methodPieData,
                 isMobile,
               })}
+            />
+            <ChartCard
+              title="STATUS KONSELING / KASUS"
+              subtitle="Case Closed, Monitoring, Referral"
+              height={310}
+              exportFileName="sebaran-status-kasus"
+              headerRight={
+                <div className="inline-flex rounded-md border border-[#d9dee3] overflow-hidden text-[11px]">
+                  <button
+                    type="button"
+                    onClick={() => setStatusStyle("BAR")}
+                    className={`px-2 py-1 font-semibold ${
+                      statusStyle === "BAR"
+                        ? "bg-[#696cff] text-white"
+                        : "bg-white text-[#566a7f]"
+                    }`}
+                  >
+                    Bar
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setStatusStyle("PIE")}
+                    className={`px-2 py-1 font-semibold ${
+                      statusStyle === "PIE"
+                        ? "bg-[#696cff] text-white"
+                        : "bg-white text-[#566a7f]"
+                    }`}
+                  >
+                    Pie
+                  </button>
+                </div>
+              }
+              option={
+                statusStyle === "BAR"
+                  ? buildVerticalBarOption({
+                      data: statusData,
+                      xAxisTitle: "STATUS",
+                      yAxisTitle: "JUMLAH",
+                      isMobile,
+                    })
+                  : buildPieOption({ data: statusData, isMobile })
+              }
             />
           </div>
 
@@ -851,94 +851,49 @@ export function CounselingAnalyticsView({ reports, students }: CounselingAnalyti
             />
           </div>
 
-          {/* Row 4: Status Kasus + Tindakan Kasus */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <ChartCard
-              title="STATUS KONSELING / KASUS"
-              subtitle="Case Closed, Monitoring, Referral"
-              height={320}
-              exportFileName="sebaran-status-kasus"
-              headerRight={
-                <div className="inline-flex rounded-md border border-[#d9dee3] overflow-hidden text-[11px]">
-                  <button
-                    type="button"
-                    onClick={() => setStatusStyle("BAR")}
-                    className={`px-2 py-1 font-semibold ${
-                      statusStyle === "BAR"
-                        ? "bg-[#696cff] text-white"
-                        : "bg-white text-[#566a7f]"
-                    }`}
-                  >
-                    Bar
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setStatusStyle("PIE")}
-                    className={`px-2 py-1 font-semibold ${
-                      statusStyle === "PIE"
-                        ? "bg-[#696cff] text-white"
-                        : "bg-white text-[#566a7f]"
-                    }`}
-                  >
-                    Pie
-                  </button>
-                </div>
-              }
-              option={
-                statusStyle === "BAR"
-                  ? buildVerticalBarOption({
-                      data: statusData,
-                      xAxisTitle: "STATUS",
-                      yAxisTitle: "JUMLAH",
-                      isMobile,
-                    })
-                  : buildPieOption({ data: statusData, isMobile })
-              }
-            />
-
-            <ChartCard
-              title="TINDAKAN KASUS"
-              subtitle="Clear, Nasihat, Surat Komitmen & SP"
-              height={320}
-              exportFileName="sebaran-tindakan-kasus"
-              headerRight={
-                <div className="inline-flex rounded-md border border-[#d9dee3] overflow-hidden text-[11px]">
-                  <button
-                    type="button"
-                    onClick={() => setActionStyle("BAR")}
-                    className={`px-2 py-1 font-semibold ${
-                      actionStyle === "BAR"
-                        ? "bg-[#696cff] text-white"
-                        : "bg-white text-[#566a7f]"
-                    }`}
-                  >
-                    Bar
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setActionStyle("PIE")}
-                    className={`px-2 py-1 font-semibold ${
-                      actionStyle === "PIE"
-                        ? "bg-[#696cff] text-white"
-                        : "bg-white text-[#566a7f]"
-                    }`}
-                  >
-                    Pie
-                  </button>
-                </div>
-              }
-              option={
-                actionStyle === "BAR"
-                  ? buildVerticalBarOption({
-                      data: actionData,
-                      xAxisTitle: "TINDAKAN",
-                      yAxisTitle: "JUMLAH",
-                      isMobile,
-                    })
-                  : buildPieOption({ data: actionData, isMobile })
-              }
-            />
-          </div>
+          {/* Row 4: Tindakan Kasus (Full width so 7 labels never clip) */}
+          <ChartCard
+            title="TINDAKAN KASUS"
+            subtitle="Clear, Nasihat, Surat Komitmen & SP"
+            height={330}
+            exportFileName="sebaran-tindakan-kasus"
+            headerRight={
+              <div className="inline-flex rounded-md border border-[#d9dee3] overflow-hidden text-[11px]">
+                <button
+                  type="button"
+                  onClick={() => setActionStyle("BAR")}
+                  className={`px-2 py-1 font-semibold ${
+                    actionStyle === "BAR"
+                      ? "bg-[#696cff] text-white"
+                      : "bg-white text-[#566a7f]"
+                  }`}
+                >
+                  Bar
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActionStyle("PIE")}
+                  className={`px-2 py-1 font-semibold ${
+                    actionStyle === "PIE"
+                      ? "bg-[#696cff] text-white"
+                      : "bg-white text-[#566a7f]"
+                  }`}
+                >
+                  Pie
+                </button>
+              </div>
+            }
+            option={
+              actionStyle === "BAR"
+                ? buildVerticalBarOption({
+                    data: actionData,
+                    xAxisTitle: "TINDAKAN",
+                    yAxisTitle: "JUMLAH",
+                    isMobile,
+                  })
+                : buildPieOption({ data: actionData, isMobile })
+            }
+          />
         </div>
       )}
 
@@ -1094,9 +1049,9 @@ export function CounselingAnalyticsView({ reports, students }: CounselingAnalyti
               total={totalCount}
             />
             <AnalisaTable
-              title="Tabel 1.2 : Analisa Sebaran Kategori Kelas"
-              colHeader="Kategori Kelas"
-              rows={programPieData}
+              title="Tabel 1.2 : Analisa Sebaran Kasus Per Kelas"
+              colHeader="Kelas"
+              rows={classBarData}
               total={totalCount}
             />
             <AnalisaTable

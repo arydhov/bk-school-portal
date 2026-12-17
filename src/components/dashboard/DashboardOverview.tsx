@@ -4,10 +4,10 @@ import React, { useEffect, useMemo, useState } from "react";
 import { User, Student, CounselingReport, AlumniRecord } from "@/types";
 import {
   formatMonthLabel,
+  getGradeTier,
   getMonthKey,
   normalizeLevelLabel,
   normalizeStatusLabel,
-  resolveReportProgramType,
 } from "@/lib/taxonomy";
 import {
   buildMultiSeriesLineOption,
@@ -56,7 +56,7 @@ export function DashboardOverview({
   onSelectReport,
 }: DashboardOverviewProps) {
   const [isMobile, setIsMobile] = useState(false);
-  const [piePreviewMode, setPiePreviewMode] = useState<"LEVEL" | "PROGRAM">("LEVEL");
+  const [piePreviewMode, setPiePreviewMode] = useState<"LEVEL" | "GRADE">("LEVEL");
 
   useEffect(() => {
     const check = () => setIsMobile(window.innerWidth < 640);
@@ -80,11 +80,6 @@ export function DashboardOverview({
     return lvl === "BERAT" || lvl === "KHUSUS";
   }).length;
 
-  const studentsById = useMemo(
-    () => new Map(students.map((s) => [s.id, s])),
-    [students]
-  );
-
   const monthlyTrend = useMemo(() => {
     const keys = Array.from(
       new Set(reports.map((r) => getMonthKey(r.counselingDate)).filter(Boolean))
@@ -104,10 +99,12 @@ export function DashboardOverview({
   }, [reports]);
 
   const previewPieData = useMemo(() => {
-    if (piePreviewMode === "PROGRAM") {
-      return countByKey(reports, (r) => resolveReportProgramType(r, studentsById), {
-        FULLDAY: "#4285F4",
-        BOARDING: "#EA4335",
+    if (piePreviewMode === "GRADE") {
+      return countByKey(reports, (r) => `Kelas ${getGradeTier(r.className)}`, {
+        "Kelas 10": "#FBBC04",
+        "Kelas 11": "#EA4335",
+        "Kelas 12": "#4285F4",
+        "Kelas Lainnya": "#78909C",
       });
     }
     return countByKey(reports, (r) => normalizeLevelLabel(r.problemLevel), {
@@ -116,7 +113,7 @@ export function DashboardOverview({
       BERAT: "#EA4335",
       KHUSUS: "#AB47BC",
     });
-  }, [piePreviewMode, reports, studentsById]);
+  }, [piePreviewMode, reports]);
 
   // Aspect distribution for horizontal bar chart (Sneat "Topic you are interested in" style)
   const aspectPalette = ["#696cff", "#03c3ec", "#71dd37", "#ffab00", "#ff3e1d", "#8592a3"];
@@ -501,11 +498,11 @@ export function DashboardOverview({
 
           <ChartCard
             className="lg:col-span-5"
-            title={piePreviewMode === "LEVEL" ? "SEBARAN LEVEL MASALAH" : "KATEGORI PROGRAM"}
+            title={piePreviewMode === "LEVEL" ? "SEBARAN LEVEL MASALAH" : "SEBARAN KASUS PER TINGKAT"}
             subtitle={
               piePreviewMode === "LEVEL"
                 ? "Ringan, Sedang, Berat, Khusus"
-                : "Fullday (Reguler) vs Boarding (Ma'had)"
+                : "Proporsi siswa Kelas 10, 11, dan 12"
             }
             height={280}
             exportFileName={`dashboard-sebaran-${piePreviewMode.toLowerCase()}`}
@@ -524,14 +521,14 @@ export function DashboardOverview({
                 </button>
                 <button
                   type="button"
-                  onClick={() => setPiePreviewMode("PROGRAM")}
+                  onClick={() => setPiePreviewMode("GRADE")}
                   className={`px-2 py-1 font-semibold ${
-                    piePreviewMode === "PROGRAM"
+                    piePreviewMode === "GRADE"
                       ? "bg-[#696cff] text-white"
                       : "bg-white text-[#566a7f]"
                   }`}
                 >
-                  Fullday
+                  Tingkat
                 </button>
               </div>
             }

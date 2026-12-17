@@ -72,13 +72,13 @@ export const OFFICIAL_INDICATORS: IndicatorDefinition[] = [
     shortLabel: "Undiscipline (UD)",
     aspects: ["PRIBADI", "BELAJAR"],
     description:
-      "Ketidaktaatan terhadap peraturan/tata tertib sekolah seperti keterlambatan, gawai tanpa izin, bolos/kabur Ma'had, dan gaduh saat KBM.",
+      "Ketidaktaatan terhadap peraturan/tata tertib sekolah seperti keterlambatan, gawai tanpa izin, bolos kelas, dan gaduh saat KBM.",
     defaultItems: [
       "Terlambat datang kesekolah",
       "Keterlambatan sudah 3x",
       "Praduga membawa/menggunakan gawai tanpa izin",
       "Kedisiplinan",
-      "Praduga bolos sekolah/kabur dari Ma'had",
+      "Praduga bolos sekolah/keluar area tanpa izin",
       "Gaduh dikelas",
       "Sering izin keluar kelas saat KBM",
       "Memainkan alat olahraga dikelas",
@@ -276,21 +276,7 @@ export function getBehaviorItemsForIndicator(indicator: string, allItems: string
   return Array.from(new Set([...def.defaultItems, ...matchedFromAll, ...rest]));
 }
 
-export function resolveReportProgramType(
-  report: CounselingReport,
-  studentsById: Map<string, Student>
-): ProgramCategory {
-  if (report.programType === "BOARDING" || report.programType === "FULLDAY") {
-    return report.programType;
-  }
-  const st = studentsById.get(report.studentId);
-  if (st?.programType === "BOARDING" || st?.programType === "FULLDAY") {
-    return st.programType;
-  }
-  const combined = `${report.behaviorItem} ${report.bapContent}`.toUpperCase();
-  if (combined.includes("MA'HAD") || combined.includes("BOARDING") || combined.includes("ASRAMA")) {
-    return "BOARDING";
-  }
+export function resolveReportProgramType(): ProgramCategory {
   return "FULLDAY";
 }
 

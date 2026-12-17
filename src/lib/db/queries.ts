@@ -34,7 +34,7 @@ interface DbStudent {
   personality_notes: string | null;
   achievements: string | null;
   parent_phone: string | null;
-  metadata?: { programType?: "FULLDAY" | "BOARDING" } | null;
+  metadata?: { programType?: "FULLDAY" } | null;
 }
 
 interface DbReport {
@@ -52,7 +52,7 @@ interface DbReport {
   counselor_advice: string;
   status: string;
   action: string;
-  metadata?: { programType?: "FULLDAY" | "BOARDING" } | null;
+  metadata?: { programType?: "FULLDAY" } | null;
   created_at: string | null;
 }
 
@@ -124,7 +124,7 @@ export async function getPortalDataForUser(currentUser: {
     nis: s.nis,
     fullName: s.full_name,
     className: s.class_name,
-    programType: s.metadata?.programType || "FULLDAY",
+    programType: "FULLDAY",
     homeroomTeacher: s.homeroom_teacher,
     parentId: parentByStudentId.get(s.id),
     learningStyle: (s.learning_style as Student["learningStyle"]) ?? undefined,
@@ -189,7 +189,7 @@ export async function getPortalDataForUser(currentUser: {
       studentId: r.student_id,
       studentName: st?.full_name ?? "Siswa",
       className: st?.class_name ?? "-",
-      programType: r.metadata?.programType || st?.metadata?.programType || "FULLDAY",
+      programType: "FULLDAY",
       homeroomTeacher: st?.homeroom_teacher ?? "-",
       counselorId: r.counselor_id,
       counselorName: counselor?.full_name ?? "Guru BK",
