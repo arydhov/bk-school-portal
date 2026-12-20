@@ -162,6 +162,36 @@ export const OFFICIAL_CLASSES = [
   "XII F4",
 ] as const;
 
+const OFFICIAL_CLASS_SET = new Set<string>(OFFICIAL_CLASSES);
+
+/** Blocks legacy curriculum classes (IPA/IPS) and stale demo X F1-F3 entries from school class dropdowns. */
+export function isLegacyOrInvalidClass(cls: string): boolean {
+  const norm = cls.trim().toUpperCase();
+  if (!norm) return true;
+  if (OFFICIAL_CLASS_SET.has(norm)) return false;
+  return /\b(IPA|IPS)\b/i.test(norm) || /^X\s*F\d+/i.test(norm);
+}
+
+/** Returns clean sorted class dropdown options anchored by the 12 official school classes. */
+export function normalizeClassOptions(rawClasses: string[]): string[] {
+  const merged = new Set<string>(OFFICIAL_CLASSES);
+  for (const raw of rawClasses) {
+    const trimmed = raw.trim();
+    if (trimmed && !isLegacyOrInvalidClass(trimmed)) {
+      merged.add(trimmed);
+    }
+  }
+  const orderMap = new Map<string, number>(OFFICIAL_CLASSES.map((c, i) => [c, i]));
+  return Array.from(merged).sort((a, b) => {
+    const ia = orderMap.get(a);
+    const ib = orderMap.get(b);
+    if (ia !== undefined && ib !== undefined) return ia - ib;
+    if (ia !== undefined) return -1;
+    if (ib !== undefined) return 1;
+    return a.localeCompare(b);
+  });
+}
+
 export const OFFICIAL_HOMEROOM_TEACHERS = [
   "Desy Lusiana, S.Pd.",
   "Icmi Kartikasari, S.Pd. Si, Gr.",

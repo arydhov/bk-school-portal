@@ -292,7 +292,7 @@ export function AlumniDatabaseView({
     setFormName("");
     setFormYear("2026");
     setFormCohort(10);
-    setFormClass(options.classes[0] || "XII F1");
+    setFormClass(options.classes.find((c) => c.startsWith("XII")) || "XII F1");
     setFormPathway("PTN");
     setFormSubPathway("SNBP");
     setFormInstitution("");

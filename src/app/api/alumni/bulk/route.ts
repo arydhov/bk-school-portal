@@ -9,6 +9,7 @@ import {
   serializeAlumniNotes,
 } from "@/lib/alumni-analytics";
 import { AlumniPathway } from "@/types";
+import { isLegacyOrInvalidClass } from "@/lib/taxonomy";
 
 interface BulkAlumniInput {
   fullName?: string;
@@ -115,7 +116,11 @@ export async function POST(req: Request) {
     }
 
     const uniqueClasses = Array.from(
-      new Set(dedupedRecords.map((r) => String(r.lastClass || "").trim()).filter(Boolean))
+      new Set(
+        dedupedRecords
+          .map((r) => String(r.lastClass || "").trim())
+          .filter((cls) => cls && !isLegacyOrInvalidClass(cls))
+      )
     );
     if (uniqueClasses.length > 0) {
       await sbInsert(

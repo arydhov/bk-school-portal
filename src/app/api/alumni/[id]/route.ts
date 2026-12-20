@@ -7,6 +7,7 @@ import {
   serializeAlumniNotes,
 } from "@/lib/alumni-analytics";
 import { AlumniPathway } from "@/types";
+import { isLegacyOrInvalidClass } from "@/lib/taxonomy";
 
 interface DbAlumniRow {
   id: string;
@@ -46,7 +47,7 @@ export async function PUT(
       cohort?: number;
     };
     const lastClass = String(body.lastClass || "").trim();
-    if (lastClass) {
+    if (lastClass && !isLegacyOrInvalidClass(lastClass)) {
       await sbInsert(
         "classes",
         { grade_level: lastClass.split(" ")[0] || "XII", class_name: lastClass },

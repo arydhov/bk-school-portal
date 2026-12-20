@@ -1,5 +1,6 @@
 import { sbSelect } from "@/lib/supabase-rest";
 import { getAlumniCohort, parseAlumniNotes } from "@/lib/alumni-analytics";
+import { normalizeClassOptions } from "@/lib/taxonomy";
 import {
   DbCaseConferenceRow,
   DbHomeVisitRow,
@@ -279,7 +280,7 @@ export async function getPortalDataForUser(currentUser: {
     actions: actionRows.map((r) => r.name),
     methods: methodRows.map((r) => r.name),
     statuses: ["MONITORING", "CASE CLOSED", "REFERRAL"],
-    classes: classRows.map((r) => r.class_name),
+    classes: normalizeClassOptions(classRows.map((r) => r.class_name)),
     homeroomTeachers: teacherRows.map((r) => r.full_name),
   };
 

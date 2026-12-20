@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { sbInsert } from "@/lib/supabase-rest";
 import { getSessionUser } from "@/lib/auth";
+import { isLegacyOrInvalidClass } from "@/lib/taxonomy";
 
 export async function POST(req: Request) {
   try {
@@ -56,6 +57,12 @@ export async function POST(req: Request) {
         );
         break;
       case "classes":
+        if (isLegacyOrInvalidClass(value)) {
+          return NextResponse.json(
+            { error: "Kelas tidak sesuai kurikulum aktif sekolah (X A–D, XI F1–F4, XII F1–F4)." },
+            { status: 400 }
+          );
+        }
         await sbInsert(
           "classes",
           { grade_level: value.split(" ")[0] || "XII", class_name: value },
