@@ -71,7 +71,7 @@ export function Navbar({
             type="text"
             value={searchQuery}
             onChange={(e) => onSearchChange?.(e.target.value)}
-            placeholder="Cari siswa, kasus, atau alumni..."
+            placeholder="Cari siswa, konseling, atau alumni..."
             className="w-full bg-transparent text-sm outline-none placeholder:text-[#a1acb8]"
             style={{ color: "#384551" }}
           />

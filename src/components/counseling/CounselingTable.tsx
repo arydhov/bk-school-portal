@@ -149,10 +149,10 @@ export function CounselingTable({
           <h2 className="text-xl font-semibold" style={{ color: "#384551" }}>
             {userRole === "WALI_MURID"
               ? "Riwayat Bimbingan Konseling Anak"
-              : "Jurnal Kasus & Bimbingan Konseling"}
+              : "Jurnal & Bimbingan Konseling"}
           </h2>
           <p className="text-sm mt-0.5" style={{ color: "#697a8d" }}>
-            {userRole === "BK" && "Kelola seluruh pencatatan kasus bimbingan konseling siswa."}
+            {userRole === "BK" && "Kelola seluruh pencatatan bimbingan konseling siswa."}
             {userRole === "BOD" && "Rekapitulasi pemantauan eksekutif kedisiplinan siswa se-sekolah."}
             {userRole === "WALI_MURID" && "Detail riwayat bimbingan dan catatan konselor untuk anak Anda."}
           </p>
@@ -173,7 +173,7 @@ export function CounselingTable({
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
           <div className="sneat-card p-5">
             <p className="text-xs font-medium uppercase tracking-wider" style={{ color: "#a1acb8" }}>
-              Total Kasus
+              Total Konseling
             </p>
             <p className="text-2xl font-semibold mt-1" style={{ color: "#384551" }}>
               {totalCases}

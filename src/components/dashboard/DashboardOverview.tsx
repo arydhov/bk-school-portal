@@ -207,7 +207,7 @@ export function DashboardOverview({
               {currentUser.role === "BK" &&
                 "Ringkasan jurnal konseling, profil perkembangan siswa, dan database alumni sekolah minggu ini."}
               {currentUser.role === "BOD" &&
-                "Pemantauan eksekutif kedisiplinan siswa, rekap kasus konseling, dan sebaran lulusan sekolah."}
+                "Pemantauan eksekutif kedisiplinan siswa, rekap konseling siswa, dan sebaran lulusan sekolah."}
               {currentUser.role === "WALI_MURID" &&
                 "Pantau catatan bimbingan konseling serta profil perkembangan anak Anda secara transparan."}
             </p>
@@ -227,7 +227,7 @@ export function DashboardOverview({
                   Total Laporan BK
                 </p>
                 <p className="text-xl font-semibold" style={{ color: "#696cff" }}>
-                  {totalReports} Kasus
+                  {totalReports} Konseling
                 </p>
               </div>
             </button>
@@ -418,7 +418,7 @@ export function DashboardOverview({
                       {item.label}
                     </p>
                     <p className="text-sm font-semibold" style={{ color: "#384551" }}>
-                      {item.count} Kasus
+                      {item.count} Konseling
                     </p>
                   </div>
                 </div>
@@ -572,7 +572,7 @@ export function DashboardOverview({
                     </div>
                   </div>
                   <span className="text-xs font-medium px-2 py-1 rounded bg-label-secondary shrink-0">
-                    {count} Kasus
+                    {count} Konseling
                   </span>
                 </div>
               ))}
@@ -602,7 +602,7 @@ export function DashboardOverview({
 
             <p className="text-xs leading-relaxed mb-4" style={{ color: "#697a8d" }}>
               {currentUser.role === "BK"
-                ? "Catat kasus baru, tambahkan siswa/wali kelas langsung dari form, dan unggah foto bukti konseling terenkripsi ke Cloudflare R2."
+                ? "Catat konseling baru, tambahkan siswa/wali kelas langsung dari form, dan unggah foto bukti konseling terenkripsi ke Cloudflare R2."
                 : "Seluruh riwayat konseling, status penanganan, dan dokumentasi bukti tersimpan real-time dan dapat dipantau kapan saja."}
             </p>
 
@@ -626,7 +626,7 @@ export function DashboardOverview({
                 </div>
                 <div>
                   <p className="text-xs font-semibold" style={{ color: "#384551" }}>
-                    {heavyCount} Kasus
+                    {heavyCount} Konseling
                   </p>
                   <p className="text-[11px]" style={{ color: "#a1acb8" }}>
                     Level Berat

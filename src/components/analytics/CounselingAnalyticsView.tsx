@@ -934,7 +934,7 @@ export function CounselingAnalyticsView({ reports }: CounselingAnalyticsViewProp
                 <thead>
                   <tr className="border-b border-[#eceef1] bg-[#fff9db]">
                     <th className="px-2 py-2 font-bold text-left sticky left-0 bg-[#fff9db] min-w-[190px] border-r border-[#eceef1]" style={{ color: "#384551" }}>
-                      JENIS KASUS (INDIKATOR)
+                      JENIS KONSELING (INDIKATOR)
                     </th>
                     {Array.from({ length: 31 }, (_, i) => (
                       <th key={i} className="px-1.5 py-2 font-semibold min-w-[24px] border-r border-[#eceef1]" style={{ color: "#566a7f" }}>
