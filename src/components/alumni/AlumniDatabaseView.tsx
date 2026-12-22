@@ -14,6 +14,7 @@ import {
   getAlumniSubPathway,
   graduationYearToCohort,
   normalizeCampusShortName,
+  normalizePtnBucket,
   normalizeStudentNameKey,
 } from "@/lib/alumni-analytics";
 import {
@@ -206,11 +207,12 @@ export function AlumniDatabaseView({
     [alumni]
   );
 
-  const uniqueSubPathways = useMemo(
-    () =>
-      Array.from(new Set(alumni.map((a) => getAlumniSubPathway(a)))).sort(),
-    [alumni]
-  );
+  const getSubPathwayFilterBucket = (a: AlumniRecord): "SNBP" | "SNBT" | "MANDIRI" => {
+    const b = normalizePtnBucket(getAlumniSubPathway(a));
+    if (b === "SNBP") return "SNBP";
+    if (b === "SNBT") return "SNBT";
+    return "MANDIRI";
+  };
 
   const duplicateSummary = useMemo(() => analyzeAlumniDuplicates(alumni), [alumni]);
 
@@ -253,7 +255,7 @@ export function AlumniDatabaseView({
       const matchYear = yearFilter === "ALL" || a.graduationYear === yearFilter;
       const matchPathway = pathwayFilter === "ALL" || a.pathway === pathwayFilter;
       const matchSubPathway =
-        subPathwayFilter === "ALL" || sub === subPathwayFilter;
+        subPathwayFilter === "ALL" || getSubPathwayFilterBucket(a) === subPathwayFilter;
 
       if (!(matchSearch && matchYear && matchPathway && matchSubPathway)) {
         return false;
@@ -744,11 +746,9 @@ export function AlumniDatabaseView({
                 className="sneat-input !w-auto px-3 py-2 text-xs font-medium cursor-pointer"
               >
                 <option value="ALL">Semua Sub-Jalur</option>
-                {uniqueSubPathways.map((sp) => (
-                  <option key={sp} value={sp}>
-                    {sp}
-                  </option>
-                ))}
+                <option value="SNBP">SNBP</option>
+                <option value="SNBT">SNBT</option>
+                <option value="MANDIRI">Mandiri</option>
               </select>
               <select
                 value={duplicateFilter}
