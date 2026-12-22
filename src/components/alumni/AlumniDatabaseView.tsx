@@ -4,6 +4,7 @@ import React, { useMemo, useState } from "react";
 import { AlumniRecord, AlumniPathway, UserRole, DropdownOptions } from "@/types";
 import { CreatableCombobox } from "@/components/ui/CreatableCombobox";
 import { AlumniAnalyticsSection } from "@/components/alumni/AlumniAnalyticsSection";
+import { AlumniCampusMapSection } from "@/components/alumni/AlumniCampusMapSection";
 import { ScholarshipCatalogSection } from "@/components/alumni/ScholarshipCatalogSection";
 import {
   SUB_PATHWAY_OPTIONS,
@@ -50,7 +51,7 @@ interface AlumniDatabaseViewProps {
   onDeleteAlumni: (id: string) => void;
 }
 
-type AlumniViewTab = "ANALYTICS" | "TABLE" | "SCHOLARSHIPS";
+type AlumniViewTab = "ANALYTICS" | "MAP" | "TABLE" | "SCHOLARSHIPS";
 
 const PATHWAYS: AlumniPathway[] = [
   "PTN",
@@ -593,7 +594,7 @@ export function AlumniDatabaseView({
         <button
           type="button"
           onClick={() => setActiveTab("ANALYTICS")}
-          className={`flex items-center gap-2 px-4 py-2 rounded-md text-xs sm:text-sm font-semibold transition-all ${
+          className={`flex items-center gap-2 px-4 py-2 rounded-md text-xs sm:text-sm font-semibold transition-all cursor-pointer ${
             activeTab === "ANALYTICS"
               ? "text-white"
               : "bg-white border border-[#d9dee3] text-[#566a7f] hover:bg-[#f5f5f9]"
@@ -606,6 +607,24 @@ export function AlumniDatabaseView({
         >
           <BarChart3 className="w-4 h-4" />
           <span>Grafik Sebaran Alumni</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveTab("MAP")}
+          className={`flex items-center gap-2 px-4 py-2 rounded-md text-xs sm:text-sm font-semibold transition-all cursor-pointer ${
+            activeTab === "MAP"
+              ? "text-white"
+              : "bg-white border border-[#d9dee3] text-[#566a7f] hover:bg-[#f5f5f9]"
+          }`}
+          style={
+            activeTab === "MAP"
+              ? { background: "#696cff", boxShadow: "0 2px 6px rgba(105,108,255,0.35)" }
+              : undefined
+          }
+        >
+          <MapPin className="w-4 h-4" />
+          <span>Peta Sebaran Kampus</span>
         </button>
 
         <button
@@ -650,7 +669,15 @@ export function AlumniDatabaseView({
         <AlumniAnalyticsSection alumni={alumni} />
       )}
 
-      {/* TAB 2: DATA TABLE ALUMNI */}
+      {/* TAB 2: PETA SEBARAN KAMPUS */}
+      {activeTab === "MAP" && (
+        <AlumniCampusMapSection
+          alumni={alumni}
+          onInspectAlumni={(rec) => setDetailAlumni(rec)}
+        />
+      )}
+
+      {/* TAB 3: DATA TABLE ALUMNI */}
       {activeTab === "TABLE" && (
         <div className="sneat-card overflow-hidden">
           <div className="p-4 sm:p-5 border-b border-[#eceef1] flex flex-col xl:flex-row gap-3 items-stretch xl:items-center justify-between">
