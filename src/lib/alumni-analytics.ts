@@ -10,7 +10,6 @@ export const SUB_PATHWAY_OPTIONS: string[] = [
   "Beasiswa / Scholarship",
   "Reguler PTS",
   "Kedinasan",
-  "Karir / Wirausaha",
 ];
 
 // Angkatan 1 graduated 2017 -> Angkatan 10 graduates 2026

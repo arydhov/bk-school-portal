@@ -61,7 +61,6 @@ const PATHWAYS: AlumniPathway[] = [
   "PTS",
   "Luar Negeri",
   "Kedinasan",
-  "Bekerja / Wirausaha",
 ];
 
 const pathwayBadgeClass: Record<AlumniPathway, string> = {
@@ -598,7 +597,7 @@ export function AlumniDatabaseView({
         </div>
         <div className="sneat-card p-5">
           <p className="text-xs font-medium uppercase tracking-wider" style={{ color: "#a1acb8" }}>
-            PTS / Bekerja
+            PTS (Swasta)
           </p>
           <p className="text-2xl font-semibold mt-1" style={{ color: "#03a9d4" }}>
             {workPtsCount}

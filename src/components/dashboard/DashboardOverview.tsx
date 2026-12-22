@@ -188,7 +188,7 @@ export function DashboardOverview({
     { label: "PTN / Negeri", filter: ["PTN"], color: "#696cff" },
     { label: "Study Abroad (LN)", filter: ["Luar Negeri"], color: "#71dd37" },
     { label: "Kedinasan", filter: ["Kedinasan"], color: "#ffab00" },
-    { label: "PTS & Bekerja", filter: ["PTS", "Bekerja / Wirausaha"], color: "#03c3ec" },
+    { label: "PTS (Swasta)", filter: ["PTS", "Bekerja / Wirausaha"], color: "#03c3ec" },
   ];
   const pathwayStats = pathwayDefs.map((def) => {
     const count = alumni.filter((a) => def.filter.includes(a.pathway)).length;

@@ -453,7 +453,7 @@ export function AlumniAnalyticsSection({
             stack: "cohort",
           },
           {
-            name: "Kedinasan / Karir",
+            name: "Kedinasan",
             values: liveByCohortCounts.map((c) => c.otherTotal),
             color: "#FBBC04",
             stack: "cohort",
@@ -781,7 +781,6 @@ export function AlumniAnalyticsSection({
                   <option value="PTS">PTS</option>
                   <option value="Luar Negeri">Luar Negeri</option>
                   <option value="Kedinasan">Kedinasan</option>
-                  <option value="Bekerja / Wirausaha">Bekerja / Wirausaha</option>
                 </select>
               </>
             )}
@@ -1294,7 +1293,7 @@ export function AlumniAnalyticsSection({
             />
             <ChartCard
               title="Proporsi Jalur Kelulusan Alumni (Database Live)"
-              subtitle="PTN, PTS, Luar Negeri (Study Abroad), Kedinasan, dan Karir/Wirausaha"
+              subtitle="PTN, PTS, Luar Negeri (Study Abroad), dan Kedinasan"
               option={livePathwayPieOpt}
               height={340}
               exportFileName="live-proporsi-jalur-alumni"

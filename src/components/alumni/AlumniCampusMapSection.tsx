@@ -518,7 +518,6 @@ export function AlumniCampusMapSection({
               <option value="PTS">PTS</option>
               <option value="Luar Negeri">Luar Negeri</option>
               <option value="Kedinasan">Kedinasan</option>
-              <option value="Bekerja / Wirausaha">Bekerja / Wirausaha</option>
             </select>
 
             <select
