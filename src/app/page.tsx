@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useRef } from "react";
 import {
   AlumniRecord,
   AppNotification,
@@ -12,6 +12,7 @@ import {
   User,
 } from "@/types";
 import { INITIAL_DROPDOWN_OPTIONS } from "@/lib/mock-data";
+import { isLegacyOrInvalidClass } from "@/lib/taxonomy";
 import { LoginPage } from "@/components/auth/LoginPage";
 import { Sidebar, AppView } from "@/components/layout/Sidebar";
 import { Navbar } from "@/components/layout/Navbar";
@@ -58,6 +59,8 @@ export default function HomePage() {
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [toastError, setToastError] = useState<string | null>(null);
   const [editingReport, setEditingReport] = useState<CounselingReport | null>(null);
+  const [isRefreshingData, setIsRefreshingData] = useState(false);
+  const lastSyncAtRef = useRef<number>(0);
 
   const showToast = useCallback((msg: string, isError = false) => {
     if (isError) {
@@ -84,13 +87,40 @@ export default function HomePage() {
     if (data.homeVisits) setHomeVisits(data.homeVisits);
   }, []);
 
+  const refreshPortalData = useCallback(
+    async (silent = true) => {
+      if (!silent) setIsRefreshingData(true);
+      try {
+        const res = await fetch(`/api/bootstrap?t=${Date.now()}`, {
+          cache: "no-store",
+        });
+        if (!res.ok) {
+          if (!silent) showToast("Gagal menyinkronkan data terbaru.", true);
+          return;
+        }
+        const data = (await res.json()) as PortalDataPayload;
+        applyPortalData(data);
+        lastSyncAtRef.current = Date.now();
+        if (!silent) {
+          showToast("Data terbaru berhasil disinkronkan dari database.");
+        }
+      } catch {
+        if (!silent) showToast("Gagal menyinkronkan data terbaru.", true);
+      } finally {
+        if (!silent) setIsRefreshingData(false);
+      }
+    },
+    [applyPortalData, showToast]
+  );
+
   useEffect(() => {
     let active = true;
-    fetch("/api/bootstrap")
+    fetch(`/api/bootstrap?t=${Date.now()}`, { cache: "no-store" })
       .then((res) => res.json() as Promise<PortalDataPayload>)
       .then((data) => {
         if (!active) return;
         applyPortalData(data);
+        lastSyncAtRef.current = Date.now();
       })
       .catch(() => {})
       .finally(() => {
@@ -100,6 +130,22 @@ export default function HomePage() {
       active = false;
     };
   }, [applyPortalData]);
+
+  useEffect(() => {
+    if (!loggedInUser) return;
+    const handleVisibilityOrFocus = () => {
+      if (document.visibilityState === "hidden") return;
+      if (Date.now() - lastSyncAtRef.current > 20_000) {
+        void refreshPortalData(true);
+      }
+    };
+    window.addEventListener("focus", handleVisibilityOrFocus);
+    document.addEventListener("visibilitychange", handleVisibilityOrFocus);
+    return () => {
+      window.removeEventListener("focus", handleVisibilityOrFocus);
+      document.removeEventListener("visibilitychange", handleVisibilityOrFocus);
+    };
+  }, [loggedInUser, refreshPortalData]);
 
   // === INITIAL LOADING ===
   if (isInitializing) {
@@ -133,6 +179,7 @@ export default function HomePage() {
   const handleAddNewOption = async (category: keyof DropdownOptions, newValue: string) => {
     const trimmed = newValue.trim();
     if (!trimmed) return;
+    if (category === "classes" && isLegacyOrInvalidClass(trimmed)) return;
 
     setDropdownOptions((prev) => {
       const list = prev[category] as string[];
@@ -572,6 +619,8 @@ export default function HomePage() {
                 userRole={activeRole}
                 options={dropdownOptions}
                 onAddNewOption={handleAddNewOption}
+                onRefreshData={() => void refreshPortalData(false)}
+                isRefreshing={isRefreshingData}
                 onSaveAlumni={async (record, isNew) => {
                   try {
                     const res = await fetch(
@@ -580,6 +629,7 @@ export default function HomePage() {
                         method: isNew ? "POST" : "PUT",
                         headers: { "Content-Type": "application/json" },
                         body: JSON.stringify(record),
+                        cache: "no-store",
                       }
                     );
                     const json = (await res.json()) as {
@@ -600,6 +650,7 @@ export default function HomePage() {
                       showToast(`Data alumni ${json.alumni.fullName} berhasil diperbarui.`);
                     }
                     handleAddNewOption("classes", json.alumni.lastClass);
+                    void refreshPortalData(true);
                   } catch {
                     showToast("Gagal terhubung ke server.", true);
                   }
@@ -610,6 +661,7 @@ export default function HomePage() {
                       method: "POST",
                       headers: { "Content-Type": "application/json" },
                       body: JSON.stringify({ records, skipDuplicates }),
+                      cache: "no-store",
                     });
                     const json = (await res.json()) as {
                       error?: string;
@@ -631,6 +683,7 @@ export default function HomePage() {
                         ? `${json.count ?? imported.length} alumni diimpor (${skipped} duplikat dilewati otomatis).`
                         : `${json.count ?? imported.length} data alumni berhasil diimpor.`
                     );
+                    void refreshPortalData(true);
                     return true;
                   } catch {
                     showToast("Gagal terhubung ke server.", true);
@@ -639,13 +692,17 @@ export default function HomePage() {
                 }}
                 onDeleteAlumni={async (id) => {
                   try {
-                    const res = await fetch(`/api/alumni/${id}`, { method: "DELETE" });
+                    const res = await fetch(`/api/alumni/${id}`, {
+                      method: "DELETE",
+                      cache: "no-store",
+                    });
                     if (!res.ok) {
                       showToast("Gagal menghapus data alumni.", true);
                       return;
                     }
                     setAlumni((prev) => prev.filter((a) => a.id !== id));
                     showToast("Data alumni berhasil dihapus.");
+                    void refreshPortalData(true);
                   } catch {
                     showToast("Gagal terhubung ke server.", true);
                   }

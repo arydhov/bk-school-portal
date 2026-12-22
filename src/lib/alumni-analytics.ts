@@ -1,4 +1,5 @@
 import { AlumniPathway, AlumniRecord, ScholarshipRecord } from "@/types";
+import { matchKnownCampus } from "@/lib/campus-registry";
 
 export const SUB_PATHWAY_OPTIONS: string[] = [
   "SNBP",
@@ -123,45 +124,9 @@ export function normalizePtnBucket(subPathway: string): PtnSelectionBucket {
 
 export function normalizeCampusShortName(institution: string): string {
   const raw = institution.trim();
-  const u = raw.toUpperCase();
-  if (u.includes("UNIVERSITAS INDONESIA") || /\bUI\b/.test(u)) return "UI";
-  if (u.includes("INSTITUT TEKNOLOGI BANDUNG") || /\bITB\b/.test(u)) return "ITB";
-  if (u.includes("UNIVERSITAS PADJADJARAN") || /\bUNPAD\b/.test(u)) return "UNPAD";
-  if (u.includes("UNIVERSITAS DIPONEGORO") || /\bUNDIP\b/.test(u)) return "UNDIP";
-  if (u.includes("UNIVERSITAS BRAWIJAYA") || /\bUB\b/.test(u)) return "UB";
-  if (u.includes("UNIVERSITAS GADJAH MADA") || /\bUGM\b/.test(u)) return "UGM";
-  if (u.includes("UNIVERSITAS AIRLANGGA") || /\bUNAIR\b/.test(u)) return "UNAIR";
-  if (u.includes("SEPULUH NOPEMBER") || /\bITS\b/.test(u)) return "ITS";
-  if (u.includes("IPB") || u.includes("PERTANIAN BOGOR")) return "IPB";
-  if (u.includes("UPN") && u.includes("JAKARTA")) return "UPN JKT";
-  if (u.includes("UPN") && u.includes("YOGYA")) return "UPN YOGYA";
-  if (u.includes("SEBELAS MARET") || /\bUNS\b/.test(u)) return "UNS";
-  if (u.includes("NEGERI SEMARANG") || /\bUNNES\b/.test(u) || /\bUNES\b/.test(u)) return "UNNES";
-  if (u.includes("SOEDIRMAN") || /\bUNSOED\b/.test(u)) return "UNSOED";
-  if (u.includes("NEGERI SURABAYA") || /\bUNESA\b/.test(u)) return "UNESA";
-  if (u.includes("NEGERI JAKARTA") || /\bUNJ\b/.test(u)) return "UNJ";
-  if (u.includes("PENDIDIKAN INDONESIA") || /\bUPI\b/.test(u)) return "UPI";
-  if (u.includes("UDAYANA") || /\bUNUD\b/.test(u)) return "UDAYANA (UNUD)";
-  if (u.includes("BINUS") || u.includes("BINA NUSANTARA")) return "BINUS";
-  if (u.includes("MERCUBUANA") || u.includes("MERCU BUANA")) return "Mercu Buana";
-  if (u.includes("TARUMANAGARA") || u.includes("TARUMANEGARA") || /\bUNTAR\b/.test(u)) return "UNTAR";
-  if (u.includes("ATMAJAYA") || u.includes("ATMA JAYA")) return "Atma Jaya";
-  if (u.includes("PARAHYANGAN") || /\bUNPAR\b/.test(u)) return "UNPAR";
-  if (u.includes("MUHAMMADIYAH JAKARTA") || /\bUMJ\b/.test(u)) return "UMJ";
-  if (u.includes("PEMBANGUNAN JAYA") || /\bUPJ\b/.test(u)) return "UPJ";
-  if (u.includes("TELKOM")) return "Telkom Univ";
-  if (u.includes("TRISAKTI")) return "Trisakti";
-  if (u.includes("PRASETIYA MULYA") || u.includes("PRASETYA MULYA")) return "Prasetiya Mulya";
-  if (u.includes("PELITA HARAPAN") || /\bUPH\b/.test(u)) return "UPH";
-  if (u.includes("MULTIMEDIA NUSANTARA") || /\bUMN\b/.test(u)) return "UMN";
-  if (u.includes("UNIVERSITI MALAYA") || u === "UNIV. MALAYA") return "Universiti Malaya";
-  if (u.includes("PUTRA MALAYA") || u.includes("PUTRA MALAYSIA")) return "UPM Malaysia";
-  if (u.includes("UTARA MALAYA") || u.includes("UTARA MALAYSIA")) return "UUM Malaysia";
-  if (u.includes("TEKNOLOGI MALAYA") || u.includes("TEKNOLOGI MALAYSIA") || /\bUTM\b/.test(u)) return "UTM Malaysia";
-  if (u.includes("TAYLOR")) return "Taylor's Univ";
-  if ((u.includes("RITSUMEIKAN") || u.includes("RISUMEIKAN") || u.includes("APU")) && !u.includes("MALAYSIA")) return "Ritsumeikan APU";
-  if (u.includes("STAN")) return "PKN STAN";
-  if (u.includes("IPDN")) return "IPDN";
+  if (!raw) return "-";
+  const known = matchKnownCampus(raw);
+  if (known) return known.shortName;
   return raw.replace(/\s*\([^)]*\)\s*/g, "").trim() || raw;
 }
 
@@ -242,18 +207,64 @@ export function dedupeAlumniRecords(
   return out;
 }
 
-export function normalizeOverseasCountry(location: string): string {
-  const u = location.toUpperCase();
-  if (u.includes("MALAYSIA")) return "Malaysia";
-  if (u.includes("AUSTRALIA")) return "Australia";
-  if (u.includes("JEPANG") || u.includes("JAPAN")) return "Jepang";
-  if (u.includes("CHINA") || u.includes("TIONGKOK")) return "Tiongkok / China";
+export function normalizeOverseasCountry(location: string, institution = ""): string {
+  const known = institution ? matchKnownCampus(institution) : null;
+  if (known) {
+    if (known.region === "OVERSEAS") return known.country;
+    if (known.country === "Indonesia") return "Indonesia (Kampus Cabang LN)";
+  }
+
+  const u = `${location} ${institution}`.toUpperCase();
+  if (u.includes("MALAYSIA") || u.includes("KUALA LUMPUR") || u.includes("SELANGOR")) {
+    return "Malaysia";
+  }
+  if (u.includes("NEW ZEALAND") || u.includes("SELANDIA BARU") || u.includes("WELLINGTON") || u.includes("CHRISTCHURCH") || u.includes("DUNEDIN")) {
+    return "Selandia Baru";
+  }
+  if (
+    u.includes("AUSTRALIA") ||
+    u.includes("SYDNEY") ||
+    u.includes("MELBOURNE") ||
+    u.includes("PERTH") ||
+    u.includes("BRISBANE") ||
+    u.includes("ADELAIDE") ||
+    u.includes("CANBERRA")
+  ) {
+    return "Australia";
+  }
+  if (
+    u.includes("ENGLAND") ||
+    u.includes("INGGRIS") ||
+    u.includes("UNITED KINGDOM") ||
+    u.includes("SCOTLAND") ||
+    u.includes("LONDON") ||
+    /\bUK\b/.test(u)
+  ) {
+    return "Inggris (UK)";
+  }
+  if (u.includes("BELANDA") || u.includes("NETHERLANDS") || u.includes("HOLLAND")) {
+    return "Belanda";
+  }
+  if (u.includes("KANADA") || u.includes("CANADA") || u.includes("TORONTO") || u.includes("VANCOUVER")) {
+    return "Kanada";
+  }
+  if (u.includes("JEPANG") || u.includes("JAPAN") || u.includes("TOKYO") || u.includes("BEPPU")) {
+    return "Jepang";
+  }
+  if (u.includes("CHINA") || u.includes("TIONGKOK") || u.includes("BEIJING") || u.includes("HARBIN")) {
+    return "Tiongkok / China";
+  }
   if (u.includes("SINGAPURA") || u.includes("SINGAPORE")) return "Singapura";
   if (u.includes("AMERIKA") || u.includes("USA") || u.includes("HAWAI") || /\bUS\b/.test(u)) {
     return "Amerika Serikat";
   }
   if (u.includes("JERMAN") || u.includes("GERMANY")) return "Jerman";
   if (u.includes("FILIPINA") || u.includes("PHILIPPINES")) return "Filipina";
+  if (u.includes("KOREA") || u.includes("SEOUL")) return "Korea Selatan";
+  if (u.includes("TAIWAN") || u.includes("TAIPEI")) return "Taiwan";
+  if (u.includes("TURKI") || u.includes("TURKEY") || u.includes("TURKIYE")) return "Turki";
+  if (u.includes("MESIR") || u.includes("EGYPT")) return "Mesir";
+  if (u.includes("INDONESIA")) return "Indonesia (Kampus Cabang LN)";
   const parts = location.split(",");
   return (parts[parts.length - 1] || location).trim() || "Lainnya";
 }

@@ -36,6 +36,7 @@ import {
   FileSpreadsheet,
   ShieldCheck,
   AlertTriangle,
+  RefreshCw,
 } from "lucide-react";
 
 interface AlumniDatabaseViewProps {
@@ -43,6 +44,8 @@ interface AlumniDatabaseViewProps {
   userRole: UserRole;
   options: DropdownOptions;
   onAddNewOption: (category: keyof DropdownOptions, val: string) => void;
+  onRefreshData?: () => void;
+  isRefreshing?: boolean;
   onSaveAlumni: (record: AlumniRecord, isNew: boolean) => void;
   onBulkImportAlumni?: (
     records: Partial<AlumniRecord>[],
@@ -159,6 +162,8 @@ export function AlumniDatabaseView({
   userRole,
   options,
   onAddNewOption,
+  onRefreshData,
+  isRefreshing = false,
   onSaveAlumni,
   onBulkImportAlumni,
   onDeleteAlumni,
@@ -386,10 +391,6 @@ export function AlumniDatabaseView({
       a.notes || "",
     ]);
 
-  const totalPages = Math.max(1, Math.ceil(filteredAlumni.length / pageSize));
-  const safePage = Math.min(currentPage, totalPages);
-  const pageStartIdx = (safePage - 1) * pageSize;
-  const paginatedAlumni = filteredAlumni.slice(pageStartIdx, pageStartIdx + pageSize);
     const csvContent =
       "\uFEFF" +
       [headers, ...rows].map((row) => row.map(escapeCell).join(",")).join("\r\n");
@@ -522,6 +523,22 @@ export function AlumniDatabaseView({
         </div>
 
         <div className="flex flex-wrap items-center gap-2 shrink-0 print:hidden">
+          {onRefreshData && (
+            <button
+              type="button"
+              onClick={onRefreshData}
+              disabled={isRefreshing}
+              className="flex items-center justify-center px-3.5 py-2 rounded-md border border-[#d9dee3] bg-white hover:bg-[#f5f5f9] text-xs font-semibold disabled:opacity-60 cursor-pointer"
+              style={{ color: "#566a7f" }}
+              title="Tarik data terbaru dari database Supabase"
+            >
+              <RefreshCw
+                className={`w-3.5 h-3.5 mr-1.5 ${isRefreshing ? "animate-spin text-[#696cff]" : ""}`}
+              />
+              <span>{isRefreshing ? "Menyinkronkan..." : "Sinkronkan Data"}</span>
+            </button>
+          )}
+
           <button
             type="button"
             onClick={handleExportCsv}

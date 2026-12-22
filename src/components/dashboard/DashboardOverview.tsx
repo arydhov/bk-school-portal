@@ -9,6 +9,7 @@ import {
   normalizeLevelLabel,
   normalizeStatusLabel,
 } from "@/lib/taxonomy";
+import { getAlumniCohort } from "@/lib/alumni-analytics";
 import {
   buildMultiSeriesLineOption,
   buildPieOption,
@@ -175,6 +176,14 @@ export function DashboardOverview({
 
   // Alumni Pathway breakdown (Sneat "Assignment Progress" radial rings style)
   const totalAlumni = alumni.length;
+  const maxAlumniCohort = useMemo(() => {
+    let maxC = 10;
+    for (const a of alumni) {
+      const c = getAlumniCohort(a);
+      if (c && c > maxC) maxC = c;
+    }
+    return maxC;
+  }, [alumni]);
   const pathwayDefs: { label: string; filter: string[]; color: string }[] = [
     { label: "PTN / Negeri", filter: ["PTN"], color: "#696cff" },
     { label: "Study Abroad (LN)", filter: ["Luar Negeri"], color: "#71dd37" },
@@ -721,7 +730,9 @@ export function DashboardOverview({
           </div>
 
           <div className="pt-4 mt-4 border-t border-[#eceef1] flex items-center justify-between text-xs">
-            <span style={{ color: "#a1acb8" }}>Tren Angkatan 1–10 &amp; Kampus Top</span>
+            <span style={{ color: "#a1acb8" }}>
+              Tren Angkatan 1–{maxAlumniCohort} &amp; Kampus Top
+            </span>
             <button
               type="button"
               onClick={onNavigateAlumni}

@@ -111,7 +111,7 @@ export async function getPortalDataForUser(currentUser: {
       "parent_students",
       "select=parent_user_id,student_id"
     ),
-    sbSelect<DbStudent>("students", "select=*&order=full_name.asc"),
+    sbSelect<DbStudent>("students", "select=*&order=full_name.asc&limit=5000"),
   ]);
 
   const userMap = new Map(allUsersRows.map((u) => [u.id, u]));
@@ -149,7 +149,7 @@ export async function getPortalDataForUser(currentUser: {
 
   const reportRows = await sbSelect<DbReport>(
     "counseling_reports",
-    "deleted_at=is.null&select=*&order=counseling_date.desc,created_at.desc"
+    "deleted_at=is.null&select=*&order=counseling_date.desc,created_at.desc&limit=5000"
   );
 
   const visibleReportRows =
@@ -250,17 +250,17 @@ export async function getPortalDataForUser(currentUser: {
     sbSelect<{ full_name: string }>("homeroom_teachers", "select=full_name&order=full_name.asc"),
     sbSelect<DbAlumni>(
       "alumni_records",
-      "select=*&order=graduation_year.desc,full_name.asc"
+      "select=*&order=graduation_year.desc,created_at.desc,full_name.asc&limit=5000"
     ),
     user.role === "WALI_MURID"
       ? Promise.resolve([] as DbCaseConferenceRow[])
       : sbSelect<DbCaseConferenceRow>(
           "case_conferences",
-          "select=*&order=primary_date.desc,created_at.desc"
+          "select=*&order=primary_date.desc,created_at.desc&limit=2000"
         ),
     sbSelect<DbHomeVisitRow>(
       "home_visit_reports",
-      "select=*&order=visit_date.desc,created_at.desc"
+      "select=*&order=visit_date.desc,created_at.desc&limit=2000"
     ),
   ]);
 

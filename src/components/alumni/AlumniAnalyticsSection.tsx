@@ -37,6 +37,7 @@ import {
   Building2,
   Database,
   Filter,
+  Globe,
   GraduationCap,
   Info,
   Printer,
@@ -63,6 +64,7 @@ export function AlumniAnalyticsSection({
   const [liveCohortFilter, setLiveCohortFilter] = useState<string>("ALL");
   const [livePathwayFilter, setLivePathwayFilter] = useState<string>("ALL");
   const [campusSearch, setCampusSearch] = useState<string>("");
+  const [liveCampusTableSearch, setLiveCampusTableSearch] = useState<string>("");
   const [showAllCampusesTable, setShowAllCampusesTable] = useState<boolean>(false);
   const [isMobile, setIsMobile] = useState<boolean>(false);
 
@@ -383,6 +385,11 @@ export function AlumniAnalyticsSection({
     return cohorts.map((c) => {
       const inCohort = filteredLiveAlumni.filter((a) => getAlumniCohort(a) === c);
       const ptnOnly = inCohort.filter((a) => a.pathway === "PTN");
+      const ptsOnly = inCohort.filter((a) => a.pathway === "PTS");
+      const abroadOnly = inCohort.filter((a) => a.pathway === "Luar Negeri");
+      const otherOnly = inCohort.filter(
+        (a) => a.pathway === "Kedinasan" || a.pathway === "Bekerja / Wirausaha"
+      );
       let snbp = 0;
       let snbt = 0;
       let mandiri = 0;
@@ -397,12 +404,67 @@ export function AlumniAnalyticsSection({
         label: `Akt ${c}`,
         totalAll: inCohort.length,
         ptnTotal: ptnOnly.length,
+        ptsTotal: ptsOnly.length,
+        abroadTotal: abroadOnly.length,
+        otherTotal: otherOnly.length,
         snbp,
         snbt,
         mandiri,
       };
     });
   }, [filteredLiveAlumni, liveCohorts]);
+
+  const liveAllByCohortOpt = useMemo(
+    () =>
+      buildVerticalBarOption({
+        data: liveByCohortCounts.map((c, idx) => ({
+          name: c.label,
+          value: c.totalAll,
+          color: c.cohort >= 10 ? "#696cff" : GS_PALETTE[idx % GS_PALETTE.length],
+        })),
+        xAxisTitle: "ANGKATAN",
+        yAxisTitle: "TOTAL ALUMNI",
+        isMobile,
+      }),
+    [liveByCohortCounts, isMobile]
+  );
+
+  const livePathwaysByCohortGroupedOpt = useMemo(
+    () =>
+      buildGroupedBarOption({
+        xLabels: liveByCohortCounts.map((c) => c.label),
+        seriesList: [
+          {
+            name: "PTN",
+            values: liveByCohortCounts.map((c) => c.ptnTotal),
+            color: "#4285F4",
+            stack: "cohort",
+          },
+          {
+            name: "PTS",
+            values: liveByCohortCounts.map((c) => c.ptsTotal),
+            color: "#5C6BC0",
+            stack: "cohort",
+          },
+          {
+            name: "Study Abroad (LN)",
+            values: liveByCohortCounts.map((c) => c.abroadTotal),
+            color: "#34A853",
+            stack: "cohort",
+          },
+          {
+            name: "Kedinasan / Karir",
+            values: liveByCohortCounts.map((c) => c.otherTotal),
+            color: "#FBBC04",
+            stack: "cohort",
+          },
+        ],
+        xAxisTitle: "ANGKATAN",
+        yAxisTitle: "JUMLAH ALUMNI",
+        isMobile,
+      }),
+    [liveByCohortCounts, isMobile]
+  );
 
   const livePtnByCohortOpt = useMemo(
     () =>
@@ -476,14 +538,64 @@ export function AlumniAnalyticsSection({
     [filteredLiveAlumni, isMobile]
   );
 
-  const liveAbroadCountryOpt = useMemo(() => {
-    const abroad = filteredLiveAlumni.filter((a) => a.pathway === "Luar Negeri");
-    return buildHorizontalBarOption({
-      data: countByKey(abroad, (a) => normalizeOverseasCountry(a.location)),
-      xAxisTitle: "ALUMNI LUAR NEGERI",
-      isMobile,
-    });
-  }, [filteredLiveAlumni, isMobile]);
+  const liveAbroadRecords = useMemo(
+    () => filteredLiveAlumni.filter((a) => a.pathway === "Luar Negeri"),
+    [filteredLiveAlumni]
+  );
+
+  const liveAbroadCountriesList = useMemo(
+    () => countByKey(liveAbroadRecords, (a) => normalizeOverseasCountry(a.location, a.institution)),
+    [liveAbroadRecords]
+  );
+
+  const liveAbroadCountryOpt = useMemo(
+    () =>
+      buildHorizontalBarOption({
+        data: liveAbroadCountriesList,
+        xAxisTitle: "ALUMNI STUDY ABROAD",
+        isMobile,
+      }),
+    [liveAbroadCountriesList, isMobile]
+  );
+
+  const liveAbroadUnivsList = useMemo(
+    () => countByKey(liveAbroadRecords, (a) => normalizeCampusShortName(a.institution)),
+    [liveAbroadRecords]
+  );
+
+  const liveAbroadUnivsOpt = useMemo(
+    () =>
+      buildHorizontalBarOption({
+        data: liveAbroadUnivsList.slice(0, 15).map((c, i) => ({
+          name: `#${i + 1} ${c.name}`,
+          value: c.value,
+          color: GS_PALETTE[(i + 3) % GS_PALETTE.length],
+        })),
+        xAxisTitle: "ALUMNI STUDY ABROAD",
+        isMobile,
+      }),
+    [liveAbroadUnivsList, isMobile]
+  );
+
+  const liveRank11To25CampusesOpt = useMemo(
+    () =>
+      buildHorizontalBarOption({
+        data: liveTopCampusesList.slice(10, 25).map((c, i) => ({
+          name: `#${i + 11} ${c.name}`,
+          value: c.value,
+          color: GS_PALETTE[(i + 2) % GS_PALETTE.length],
+        })),
+        xAxisTitle: "JUMLAH ALUMNI",
+        isMobile,
+      }),
+    [liveTopCampusesList, isMobile]
+  );
+
+  const filteredLiveCampusesLeaderboard = useMemo(() => {
+    const q = liveCampusTableSearch.trim().toLowerCase();
+    if (!q) return liveTopCampusesList;
+    return liveTopCampusesList.filter((c) => c.name.toLowerCase().includes(q));
+  }, [liveTopCampusesList, liveCampusTableSearch]);
 
   const effectiveLiveCampus = useMemo(() => {
     if (selectedLiveCampus && liveTopCampusesList.some((c) => c.name === selectedLiveCampus)) {
@@ -605,7 +717,7 @@ export function AlumniAnalyticsSection({
               }`}
             >
               <Archive className="w-3.5 h-3.5 shrink-0" />
-              <span>Rekap Sheet PTN (Akt 1–10)</span>
+              <span>Arsip Sheet Awal (Akt 1–10)</span>
             </button>
           </div>
 
@@ -631,13 +743,13 @@ export function AlumniAnalyticsSection({
                 className="bg-transparent text-xs font-semibold text-[#384551] focus:outline-none cursor-pointer pr-1 max-w-full truncate leading-normal"
               >
                 <option value="EXACT_CAMPUS">
-                  Mode: Nama + Kampus Unik
+                  Mode: Nama + Kampus Unik (Termasuk Multi-LoA)
                 </option>
                 <option value="STRICT_STUDENT">
-                  Mode: 1 Siswa = 1 Entri
+                  Mode: 1 Siswa = 1 Kampus Utama
                 </option>
                 <option value="RAW">
-                  Mode: Data Mentah Excel
+                  Mode: Semua Baris Mentah ({alumni.length})
                 </option>
               </select>
             </div>
@@ -713,25 +825,33 @@ export function AlumniAnalyticsSection({
                 serta penyatuan alias kampus (<i>Udayana/UNUD, UNES/UNNES, UTM, Univ. Malaya, Ritsumeikan APU</i>) dan{" "}
                 <b>1 nama ganda</b> di sheet PTS.
               </p>
-              <p style={{ color: "#566a7f" }}>
-                Mode aktif saat ini:{" "}
-                <strong style={{ color: "#696cff" }}>
-                  {dedupeMode === "EXACT_CAMPUS"
-                    ? `Bebas Duplikat Persis (${archiveTotalDisplayed} kursi kampus unik)`
-                    : dedupeMode === "STRICT_STUDENT"
-                      ? `Ketat 1 Siswa = 1 Entri (${archiveTotalDisplayed} alumni unik)`
-                      : `Mentah Asli Sheet Excel (${archiveTotalDisplayed} baris / ${HISTORICAL_DUPLICATE_AUDIT.sheetSummaryTotal} rekap PTN)`}
-                </strong>
-                .
-              </p>
+                <p style={{ color: "#566a7f" }}>
+                  <strong>Catatan Penting:</strong> Tab ini merupakan <b>arsip statis file Excel awal (Angkatan 1–10)</b>.
+                  Seluruh penambahan &amp; pembaruan data alumni terbaru di sistem (termasuk{" "}
+                  <b>Angkatan {liveCohorts[liveCohorts.length - 1] || 11}</b> &amp; update <b>Study Abroad</b>) tampil
+                  real-time di{" "}
+                  <button
+                    type="button"
+                    onClick={() => setSourceMode("LIVE")}
+                    className="font-bold underline cursor-pointer"
+                    style={{ color: "#696cff" }}
+                  >
+                    Data Live Portal ({alumni.length} entri) &rarr;
+                  </button>
+                </p>
             </>
           ) : (
             <p>
-              <strong>Mode Data Live Portal ({filteredLiveAlumni.length} Alumni):</strong>{" "}
-              Terdeteksi <b>{liveDuplicateSummary.duplicateStudentCount}</b> nama ganda (
-              <b>{liveDuplicateSummary.exactSameCampusRowsCount}</b> duplikat kampus persis) dari total{" "}
-              <b>{alumni.length}</b> baris di database. Seluruh grafik dan peringkat Top Kampus otomatis mengikuti
-              filter deduplikasi di atas.
+              <strong>Mode Data Live Portal ({filteredLiveAlumni.length} Entri Aktif):</strong>{" "}
+              Terhubung real-time ke database Supabase (total <b>{alumni.length}</b> baris;{" "}
+              <b>{liveDuplicateSummary.duplicateStudentCount}</b>{" "}
+              siswa memiliki Multi-LoA / &gt;1 entri kampus, dan{" "}
+              <b>{liveDuplicateSummary.exactSameCampusRowsCount}</b> baris duplikat kampus persis otomatis
+              tersaring pada mode default). Mencakup seluruh angkatan aktif (
+              <b>
+                Angkatan {liveCohorts[0] || 1}–{liveCohorts[liveCohorts.length - 1] || 10}
+              </b>
+              ) lintas jalur PTN, PTS, Study Abroad, dan Kedinasan.
             </p>
           )}
         </div>
@@ -1162,10 +1282,11 @@ export function AlumniAnalyticsSection({
       ) : (
         /* ============================ LIVE DATABASE MODE ============================ */
         <div className="space-y-6">
+          {/* Row 1: Top 10 Campuses & Pathway Distribution */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
             <ChartCard
               title="Sebaran Top 10 Kampus Alumni (Database Live)"
-              subtitle={`Otomatis ternormalisasi & terfilter (${filteredLiveAlumni.length} entri)`}
+              subtitle={`Otomatis ternormalisasi & terfilter (${filteredLiveAlumni.length} entri aktif)`}
               option={liveTop10CampusesOpt}
               height={340}
               exportFileName="live-top-10-kampus"
@@ -1173,73 +1294,133 @@ export function AlumniAnalyticsSection({
             />
             <ChartCard
               title="Proporsi Jalur Kelulusan Alumni (Database Live)"
-              subtitle="PTN, PTS, Luar Negeri, Kedinasan, dan Karir/Wirausaha"
+              subtitle="PTN, PTS, Luar Negeri (Study Abroad), Kedinasan, dan Karir/Wirausaha"
               option={livePathwayPieOpt}
               height={340}
               exportFileName="live-proporsi-jalur-alumni"
-              badge={`${filteredLiveAlumni.length} Alumni`}
+              badge={`${filteredLiveAlumni.length} Entri`}
             />
           </div>
 
+          {/* Row 2: ALL-PATHWAYS Per Cohort (Shows Angkatan 11+ & Study Abroad / PTS immediately!) */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
             <ChartCard
-              title="Penerimaan PTN Per Angkatan (Database Live)"
-              subtitle="Dihitung langsung dari catatan alumni jalur PTN aktif"
+              title="Sebaran Total Alumni Per Angkatan — Semua Jalur (Live)"
+              subtitle="Gabungan seluruh jalur (PTN, PTS, Study Abroad, Kedinasan) tiap angkatan"
+              option={liveAllByCohortOpt}
+              height={330}
+              exportFileName="live-total-alumni-per-angkatan"
+              badge={`Akt ${liveCohorts[0] || 1}–${liveCohorts[liveCohorts.length - 1] || 10}`}
+            />
+            <ChartCard
+              title="Komposisi Jalur Per Angkatan: PTN vs PTS vs Study Abroad (Live)"
+              subtitle="Rincian distribusi jalur kelulusan pada masing-masing angkatan aktif"
+              option={livePathwaysByCohortGroupedOpt}
+              height={330}
+              exportFileName="live-komposisi-jalur-per-angkatan"
+            />
+          </div>
+
+          {/* Row 3: Dedicated Live Study Abroad (Countries + Overseas Universities) */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            <ChartCard
+              title="Sebaran Negara Tujuan Study Abroad (Database Live)"
+              subtitle={`Otomatis terupdate dari data jalur Luar Negeri (${liveAbroadRecords.length} entri di ${liveAbroadCountriesList.length} negara/wilayah)`}
+              option={liveAbroadCountryOpt}
+              height={350}
+              exportFileName="live-negara-study-abroad"
+              badge={`${liveAbroadRecords.length} Study Abroad`}
+            />
+            <ChartCard
+              title="Top Universitas Study Abroad (Database Live)"
+              subtitle={`Peringkat kampus luar negeri tujuan alumni (${liveAbroadUnivsList.length} universitas LN terdata)`}
+              option={liveAbroadUnivsOpt}
+              height={350}
+              exportFileName="live-universitas-study-abroad"
+              badge={`${liveAbroadUnivsList.length} Kampus LN`}
+            />
+          </div>
+
+          {/* Row 4: PTN Specific Cohort Charts */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            <ChartCard
+              title="Penerimaan Khusus Jalur PTN Per Angkatan (Database Live)"
+              subtitle="Khusus alumni jalur PTN dalam negeri (jalur LN & PTS lihat grafik Semua Jalur di atas)"
               option={livePtnByCohortOpt}
               exportFileName="live-ptn-per-angkatan"
               badge={`${filteredLiveAlumni.filter((a) => a.pathway === "PTN").length} PTN`}
             />
             <ChartCard
-              title="Perbandingan SNBP vs SNBT vs Mandiri (Database Live)"
-              subtitle="Komparasi kanal seleksi nasional pada data tersimpan"
+              title="Perbandingan SNBP vs SNBT vs Mandiri PTN (Database Live)"
+              subtitle="Komparasi kanal seleksi nasional khusus jalur PTN dalam negeri"
               option={livePtnGroupedOpt}
               exportFileName="live-snbp-snbt-mandiri"
             />
           </div>
 
+          {/* Row 5: Sub-Pathways & Popular Majors */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
             <ChartCard
-              title="Sebaran Jalur Seleksi (SNBP / SNBT / Mandiri / IUP / Int'l)"
-              subtitle="Distribusi berdasarkan sub-jalur masuk perguruan tinggi"
+              title="Sebaran Jalur Seleksi (SNBP / SNBT / Mandiri / Int'l / Beasiswa)"
+              subtitle="Distribusi berdasarkan sub-jalur masuk perguruan tinggi & beasiswa"
               option={liveSubPathwayBarOpt}
               exportFileName="live-subjalur-alumni"
             />
             <ChartCard
-              title="Program Studi / Bidang Terpopuler (Live)"
-              subtitle="Peminatan jurusan alumni"
+              title="Program Studi / Bidang Terpopuler (Database Live)"
+              subtitle="Peminatan jurusan alumni lintas kampus dalam & luar negeri"
               option={liveMajorBarOpt}
               exportFileName="live-prodi-alumni"
             />
           </div>
 
-          {/* Live Interactive Top Campus Drilldown */}
+          {/* Row 6: Live Interactive Campus Drilldown (All 133+ Campuses Selectable!) */}
           <div className="sneat-card p-5 space-y-4">
-            <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3 border-b border-[#eceef1] pb-4">
+            <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 border-b border-[#eceef1] pb-4">
               <div>
                 <h3 className="text-base font-bold flex items-center gap-2" style={{ color: "#384551" }}>
                   <GraduationCap className="w-4 h-4 text-[#696cff]" />
-                  <span>Drilldown Kampus Top (Database Live): {effectiveLiveCampus}</span>
+                  <span>Drilldown Kampus (Database Live): {effectiveLiveCampus}</span>
                 </h3>
                 <p className="text-xs mt-0.5" style={{ color: "#8592a3" }}>
-                  Total terdata di {effectiveLiveCampus}: {liveCampusDrilldown.total} alumni
+                  Total terdata di <b>{effectiveLiveCampus}</b>: {liveCampusDrilldown.total} entri alumni
                 </p>
               </div>
-              <div className="flex flex-wrap gap-1.5">
-                {liveTopCampusesList.slice(0, 10).map((c) => (
-                  <button
-                    key={c.name}
-                    type="button"
-                    onClick={() => setSelectedLiveCampus(c.name)}
-                    className={`px-3 py-1.5 rounded-md text-xs font-bold transition-colors ${
-                      effectiveLiveCampus === c.name
-                        ? "bg-[#696cff] text-white"
-                        : "bg-[#f5f5f9] text-[#566a7f] hover:bg-[#e7e7ff] hover:text-[#696cff]"
-                    }`}
+
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border border-[#d9dee3] bg-white">
+                  <Globe className="w-3.5 h-3.5 text-[#696cff] shrink-0" />
+                  <select
+                    aria-label="Pilih Semua Kampus Live"
+                    value={effectiveLiveCampus}
+                    onChange={(e) => setSelectedLiveCampus(e.target.value)}
+                    className="bg-transparent text-xs font-semibold text-[#384551] focus:outline-none cursor-pointer max-w-[240px]"
                   >
-                    {c.name} ({c.value})
-                  </button>
-                ))}
+                    {liveTopCampusesList.map((c, idx) => (
+                      <option key={c.name} value={c.name}>
+                        #{idx + 1} {c.name} ({c.value})
+                      </option>
+                    ))}
+                  </select>
+                </div>
               </div>
+            </div>
+
+            <div className="flex flex-wrap gap-1.5">
+              {liveTopCampusesList.slice(0, 10).map((c) => (
+                <button
+                  key={c.name}
+                  type="button"
+                  onClick={() => setSelectedLiveCampus(c.name)}
+                  className={`px-3 py-1.5 rounded-md text-xs font-bold transition-colors cursor-pointer ${
+                    effectiveLiveCampus === c.name
+                      ? "bg-[#696cff] text-white"
+                      : "bg-[#f5f5f9] text-[#566a7f] hover:bg-[#e7e7ff] hover:text-[#696cff]"
+                  }`}
+                >
+                  {c.name} ({c.value})
+                </button>
+              ))}
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
@@ -1259,49 +1440,76 @@ export function AlumniAnalyticsSection({
                 height={270}
               />
               <ChartCard
-                title={`Jalur Mandiri / IUP / Lainnya — ${effectiveLiveCampus}`}
+                title={`Jalur Mandiri / Int'l / Beasiswa / PTS — ${effectiveLiveCampus}`}
                 option={liveCampusDrilldown.mandiriOpt}
                 height={270}
               />
             </div>
           </div>
 
+          {/* Row 7: Rank 11-25 Chart & Searchable Full Campus Leaderboard */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
             <ChartCard
-              title="Sebaran Negara Study Abroad (Live)"
-              subtitle="Tujuan kuliah luar negeri dari database aktif"
-              option={liveAbroadCountryOpt}
-              height={310}
+              title="Sebaran Kampus Peringkat 11–25 (Database Live)"
+              subtitle="Kampus PTN, PTS, dan Study Abroad populer di luar Top 10"
+              option={liveRank11To25CampusesOpt}
+              height={360}
+              exportFileName="live-kampus-rank-11-25"
             />
-            <div className="sneat-card overflow-hidden">
-              <div className="px-4 py-3 border-b border-[#eceef1] bg-[#f9fafb]">
-                <h4 className="text-xs font-bold uppercase tracking-wider" style={{ color: "#384551" }}>
-                  Peringkat Lengkap Semua Kampus (Live DB)
-                </h4>
+            <div className="sneat-card overflow-hidden flex flex-col">
+              <div className="px-4 py-3 border-b border-[#eceef1] bg-[#f9fafb] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                <div>
+                  <h4 className="text-xs font-bold uppercase tracking-wider" style={{ color: "#384551" }}>
+                    Peringkat Lengkap Semua Kampus ({liveTopCampusesList.length} Kampus Live)
+                  </h4>
+                  <p className="text-[11px] text-[#8592a3]">
+                    Klik nama kampus untuk melihat grafik drilldown per angkatan
+                  </p>
+                </div>
+                <div className="relative">
+                  <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-[#a1acb8]" />
+                  <input
+                    type="text"
+                    value={liveCampusTableSearch}
+                    onChange={(e) => setLiveCampusTableSearch(e.target.value)}
+                    placeholder="Cari kampus..."
+                    className="sneat-input pl-8 pr-2.5 py-1 text-xs w-full sm:w-44"
+                  />
+                </div>
               </div>
-              <div className="overflow-y-auto max-h-[280px]">
+              <div className="overflow-y-auto max-h-[325px]">
                 <table className="w-full text-left text-xs">
                   <thead className="sticky top-0 bg-white border-b border-[#eceef1]">
                     <tr>
-                      <th className="px-4 py-2 font-semibold" style={{ color: "#566a7f" }}>Rank</th>
+                      <th className="px-4 py-2 font-semibold w-16" style={{ color: "#566a7f" }}>Rank</th>
                       <th className="px-4 py-2 font-semibold" style={{ color: "#566a7f" }}>Kampus</th>
                       <th className="px-4 py-2 font-semibold text-right" style={{ color: "#566a7f" }}>Alumni</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#eceef1]">
-                    {liveTopCampusesList.map((c, idx) => (
-                      <tr key={c.name} className="hover:bg-[#f5f5f9]/70">
-                        <td className="px-4 py-2 font-bold" style={{ color: idx < 10 ? "#696cff" : "#8592a3" }}>
-                          #{idx + 1}
-                        </td>
-                        <td className="px-4 py-2 font-medium" style={{ color: "#384551" }}>
-                          {c.name}
-                        </td>
-                        <td className="px-4 py-2 text-right font-bold" style={{ color: "#4285F4" }}>
-                          {c.value}
-                        </td>
-                      </tr>
-                    ))}
+                    {filteredLiveCampusesLeaderboard.map((c) => {
+                      const trueRank = liveTopCampusesList.findIndex((x) => x.name === c.name) + 1;
+                      const isSelected = effectiveLiveCampus === c.name;
+                      return (
+                        <tr
+                          key={c.name}
+                          onClick={() => setSelectedLiveCampus(c.name)}
+                          className={`cursor-pointer transition-colors ${
+                            isSelected ? "bg-[#e7e7ff]/60" : "hover:bg-[#f5f5f9]/70"
+                          }`}
+                        >
+                          <td className="px-4 py-2 font-bold" style={{ color: trueRank <= 10 ? "#696cff" : "#8592a3" }}>
+                            #{trueRank}
+                          </td>
+                          <td className="px-4 py-2 font-medium" style={{ color: "#384551" }}>
+                            {c.name}
+                          </td>
+                          <td className="px-4 py-2 text-right font-bold" style={{ color: "#4285F4" }}>
+                            {c.value}
+                          </td>
+                        </tr>
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>
