@@ -39,7 +39,7 @@ interface AlumniCampusMapSectionProps {
 }
 
 type MapFocusPreset = "INDONESIA" | "JABODETABEK_JABAR" | "CENTRAL_EAST_JAVA" | "OVERSEAS" | "WORLD_ALL";
-type BasemapStyle = "VOYAGER" | "OSM";
+type BasemapStyle = "SOFT" | "DETAIL";
 type SidePanelTab = "CAMPUS_LIST" | "CAMPUS_DETAIL";
 
 function escapeHtml(raw: string): string {
@@ -59,22 +59,11 @@ function getBubbleDiameter(count: number): number {
   return 27;
 }
 
-const BASEMAP_CONFIG: Record<
-  BasemapStyle,
-  { url: string; attribution: string; subdomains?: string }
-> = {
-  VOYAGER: {
-    url: "https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png",
-    attribution:
-      '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OSM</a> &copy; <a href="https://carto.com/attributions" target="_blank" rel="noreferrer">CARTO</a>',
-    subdomains: "abcd",
-  },
-  OSM: {
-    url: "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
-    attribution:
-      '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a>',
-    subdomains: "abc",
-  },
+const OSM_TILE_CONFIG = {
+  url: "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
+  attribution:
+    '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a>',
+  subdomains: "abc",
 };
 
 export function AlumniCampusMapSection({
@@ -89,7 +78,7 @@ export function AlumniCampusMapSection({
   const [campusStudentSearch, setCampusStudentSearch] = useState<string>("");
 
   const [focusPreset, setFocusPreset] = useState<MapFocusPreset>("INDONESIA");
-  const [basemap, setBasemap] = useState<BasemapStyle>("VOYAGER");
+  const [basemap, setBasemap] = useState<BasemapStyle>("SOFT");
   const [sideTab, setSideTab] = useState<SidePanelTab>("CAMPUS_LIST");
   const [selectedCampusId, setSelectedCampusId] = useState<string | null>(null);
   const [mapReady, setMapReady] = useState<boolean>(false);
@@ -243,12 +232,10 @@ export function AlumniCampusMapSection({
 
     map.flyTo([cluster.lat, cluster.lng], targetZoom, { duration: 0.7 });
     if (openPopup) {
-      const marker = markerByIdRef.current.get(cluster.id);
-      if (marker) {
-        setTimeout(() => {
-          marker.openPopup();
-        }, 350);
-      }
+      setTimeout(() => {
+        const latestMarker = markerByIdRef.current.get(cluster.id);
+        latestMarker?.openPopup();
+      }, 450);
     }
   }, []);
 
@@ -273,10 +260,9 @@ export function AlumniCampusMapSection({
         worldCopyJump: true,
       });
 
-      const cfg = BASEMAP_CONFIG.VOYAGER;
-      const tileLayer = L.tileLayer(cfg.url, {
-        attribution: cfg.attribution,
-        subdomains: cfg.subdomains || "abc",
+      const tileLayer = L.tileLayer(OSM_TILE_CONFIG.url, {
+        attribution: OSM_TILE_CONFIG.attribution,
+        subdomains: OSM_TILE_CONFIG.subdomains,
         maxZoom: 19,
       }).addTo(map);
 
@@ -309,23 +295,6 @@ export function AlumniCampusMapSection({
       }
     };
   }, []);
-
-  // Switch basemap tiles dynamically
-  useEffect(() => {
-    const L = leafletRef.current;
-    const map = mapInstanceRef.current;
-    if (!L || !map || !mapReady) return;
-
-    if (tileLayerRef.current) {
-      tileLayerRef.current.remove();
-    }
-    const cfg = BASEMAP_CONFIG[basemap];
-    tileLayerRef.current = L.tileLayer(cfg.url, {
-      attribution: cfg.attribution,
-      subdomains: cfg.subdomains || "abc",
-      maxZoom: 19,
-    }).addTo(map);
-  }, [basemap, mapReady]);
 
   // Render markers whenever clusters or activeCluster changes
   useEffect(() => {
@@ -484,25 +453,25 @@ export function AlumniCampusMapSection({
             </span>
             <button
               type="button"
-              onClick={() => setBasemap("VOYAGER")}
+              onClick={() => setBasemap("SOFT")}
               className={`px-2.5 py-1.5 font-semibold cursor-pointer ${
-                basemap === "VOYAGER"
+                basemap === "SOFT"
                   ? "bg-[#e7e7ff] text-[#696cff]"
                   : "bg-white text-[#566a7f] hover:bg-[#f5f5f9]"
               }`}
             >
-              Terang
+              Soft Corporate
             </button>
             <button
               type="button"
-              onClick={() => setBasemap("OSM")}
+              onClick={() => setBasemap("DETAIL")}
               className={`px-2.5 py-1.5 font-semibold border-l border-[#d9dee3] cursor-pointer ${
-                basemap === "OSM"
+                basemap === "DETAIL"
                   ? "bg-[#e7e7ff] text-[#696cff]"
                   : "bg-white text-[#566a7f] hover:bg-[#f5f5f9]"
               }`}
             >
-              OSM Detail
+              OSM Standar
             </button>
           </div>
         </div>
@@ -691,7 +660,11 @@ export function AlumniCampusMapSection({
           </div>
 
           {/* Map Viewport */}
-          <div className="relative w-full h-[390px] sm:h-[510px] bg-[#eef3f8]">
+          <div
+            className={`relative w-full h-[390px] sm:h-[510px] bg-[#eef3f8] ${
+              basemap === "SOFT" ? "map-tiles-soft" : ""
+            }`}
+          >
             <div
               ref={mapContainerRef}
               className="w-full h-full"

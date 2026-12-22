@@ -413,3 +413,6 @@ svg.leaflet-image-layer.leaflet-interactive path {
   transform: scale(1.16);
   border-width: 3px;
 }
+.map-tiles-soft .leaflet-tile-pane {
+  filter: saturate(0.76) contrast(0.96) brightness(1.02);
+}
