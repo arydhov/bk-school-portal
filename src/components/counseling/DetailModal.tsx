@@ -24,7 +24,7 @@ export function DetailModal({ report, onClose }: DetailModalProps) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6"
+      className="fixed inset-0 z-[100] flex items-center justify-center p-4 sm:p-6"
       style={{ background: "rgba(67, 89, 113, 0.45)" }}
     >
       <div
@@ -193,7 +193,7 @@ export function DetailModal({ report, onClose }: DetailModalProps) {
       {/* Lightbox Preview */}
       {previewPhotoUrl && (
         <div
-          className="fixed inset-0 z-[60] flex items-center justify-center p-4"
+          className="fixed inset-0 z-[110] flex items-center justify-center p-4"
           style={{ background: "rgba(0,0,0,0.75)" }}
           onClick={() => setPreviewPhotoUrl(null)}
         >

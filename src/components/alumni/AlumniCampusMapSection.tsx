@@ -11,9 +11,11 @@ import {
 } from "@/lib/alumni-analytics";
 import {
   CampusMapCluster,
+  GeocodeOverride,
   PATHWAY_MAP_COLORS,
   buildCampusMapClusters,
   formatAlumniSubLabel,
+  resolveCampusCoordinate,
 } from "@/lib/campus-coordinates";
 import {
   Building2,
@@ -35,6 +37,7 @@ import {
 
 interface AlumniCampusMapSectionProps {
   alumni: AlumniRecord[];
+  focusAlumni?: AlumniRecord | null;
   onInspectAlumni?: (record: AlumniRecord) => void;
 }
 
@@ -66,8 +69,11 @@ const OSM_TILE_CONFIG = {
   subdomains: "abc",
 };
 
+const GEOCODE_CACHE_KEY = "sac_campus_geocode_v1";
+
 export function AlumniCampusMapSection({
   alumni,
+  focusAlumni,
   onInspectAlumni,
 }: AlumniCampusMapSectionProps) {
   const [dedupeMode, setDedupeMode] = useState<DedupeFilterMode>("EXACT_CAMPUS");
@@ -76,6 +82,7 @@ export function AlumniCampusMapSection({
   const [regionFilter, setRegionFilter] = useState<"ALL" | "INDONESIA" | "OVERSEAS">("ALL");
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [campusStudentSearch, setCampusStudentSearch] = useState<string>("");
+  const [geoOverrides, setGeoOverrides] = useState<Record<string, GeocodeOverride>>({});
 
   const [focusPreset, setFocusPreset] = useState<MapFocusPreset>("INDONESIA");
   const [basemap, setBasemap] = useState<BasemapStyle>("SOFT");
@@ -89,6 +96,20 @@ export function AlumniCampusMapSection({
   const tileLayerRef = useRef<LeafletNS.TileLayer | null>(null);
   const markersLayerRef = useRef<LeafletNS.LayerGroup | null>(null);
   const markerByIdRef = useRef<Map<string, LeafletNS.Marker>>(new Map());
+  const attemptedGeocodeRef = useRef<Set<string>>(new Set());
+  const handledFocusKeyRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem(GEOCODE_CACHE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw) as Record<string, GeocodeOverride>;
+        if (parsed && typeof parsed === "object") {
+          setGeoOverrides(parsed);
+        }
+      }
+    } catch {}
+  }, []);
 
   const availableCohorts = useMemo(() => {
     const set = new Set<number>();
@@ -125,8 +146,8 @@ export function AlumniCampusMapSection({
   }, [dedupedAlumni, cohortFilter, pathwayFilter, searchQuery]);
 
   const allClusters = useMemo(
-    () => buildCampusMapClusters(filteredRecords),
-    [filteredRecords]
+    () => buildCampusMapClusters(filteredRecords, geoOverrides),
+    [filteredRecords, geoOverrides]
   );
 
   const clusters = useMemo(() => {
@@ -400,6 +421,138 @@ export function AlumniCampusMapSection({
     }
   }, [clusters, activeCluster, mapReady]);
 
+  // Background OpenStreetMap Nominatim geocoder for newly added custom campuses not in CAMPUS_RULES
+  useEffect(() => {
+    const unresolved = allClusters.filter(
+      (c) =>
+        (c.id.startsWith("fb-") || c.id.startsWith("custom-")) &&
+        !geoOverrides[c.id] &&
+        !attemptedGeocodeRef.current.has(c.id)
+    );
+    if (unresolved.length === 0) return;
+
+    let cancelled = false;
+    (async () => {
+      for (const cluster of unresolved.slice(0, 5)) {
+        attemptedGeocodeRef.current.add(cluster.id);
+        const query =
+          cluster.dominantPathway === "Luar Negeri"
+            ? `${cluster.name} ${cluster.country !== "Luar Negeri" ? cluster.country : ""}`.trim()
+            : `${cluster.name} Indonesia`;
+        try {
+          const res = await fetch(
+            `https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&accept-language=id&limit=1&q=${encodeURIComponent(
+              query
+            )}`
+          );
+          if (!res.ok || cancelled) continue;
+          const items = (await res.json()) as Array<{
+            lat?: string;
+            lon?: string;
+            address?: Record<string, string>;
+          }>;
+          const hit = items[0];
+          const lat = Number(hit?.lat);
+          const lng = Number(hit?.lon);
+          if (!Number.isFinite(lat) || !Number.isFinite(lng) || cancelled) continue;
+
+          const addr = hit.address || {};
+          const country = addr.country || cluster.country;
+          const city =
+            addr.city ||
+            addr.town ||
+            addr.municipality ||
+            addr.county ||
+            addr.state ||
+            cluster.city;
+          const region = /indonesia/i.test(country) ? "INDONESIA" : "OVERSEAS";
+
+          setGeoOverrides((prev) => {
+            const next = {
+              ...prev,
+              [cluster.id]: {
+                lat: Number(lat.toFixed(4)),
+                lng: Number(lng.toFixed(4)),
+                city,
+                country,
+                region,
+              } as GeocodeOverride,
+            };
+            try {
+              window.localStorage.setItem(GEOCODE_CACHE_KEY, JSON.stringify(next));
+            } catch {}
+            return next;
+          });
+        } catch {}
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [allClusters, geoOverrides]);
+
+  // Auto-reveal & fly to newly added or edited alumnus when viewing the Map tab
+  useEffect(() => {
+    if (!focusAlumni || !mapReady) return;
+    const baseGeo = resolveCampusCoordinate(
+      focusAlumni.institution,
+      focusAlumni.location,
+      focusAlumni.pathway
+    );
+    const focusKey = `${focusAlumni.id}::${focusAlumni.institution}::${focusAlumni.location}::${
+      geoOverrides[baseGeo.id]?.lat || ""
+    }`;
+    if (handledFocusKeyRef.current === focusKey) return;
+
+    const effectiveRegion = geoOverrides[baseGeo.id]?.region || baseGeo.region;
+    const focusCohort = getAlumniCohort(focusAlumni);
+
+    let resetNeeded = false;
+    if (cohortFilter !== "ALL" && String(focusCohort) !== cohortFilter) {
+      setCohortFilter("ALL");
+      resetNeeded = true;
+    }
+    if (pathwayFilter !== "ALL" && focusAlumni.pathway !== pathwayFilter) {
+      setPathwayFilter("ALL");
+      resetNeeded = true;
+    }
+    if (regionFilter !== "ALL" && effectiveRegion !== regionFilter) {
+      setRegionFilter("ALL");
+      resetNeeded = true;
+    }
+    if (searchQuery.trim()) {
+      setSearchQuery("");
+      resetNeeded = true;
+    }
+    if (
+      dedupeMode === "STRICT_STUDENT" &&
+      !dedupedAlumni.some((a) => a.id === focusAlumni.id)
+    ) {
+      setDedupeMode("EXACT_CAMPUS");
+      resetNeeded = true;
+    }
+    if (resetNeeded) return;
+
+    const targetCluster = clusters.find((c) => c.id === baseGeo.id);
+    if (!targetCluster) return;
+
+    handledFocusKeyRef.current = focusKey;
+    flyToCluster(targetCluster, true);
+  }, [
+    focusAlumni,
+    mapReady,
+    clusters,
+    dedupedAlumni,
+    dedupeMode,
+    cohortFilter,
+    pathwayFilter,
+    regionFilter,
+    searchQuery,
+    geoOverrides,
+    flyToCluster,
+  ]);
+
   return (
     <div className="space-y-5">
       {/* Control & Filter Toolbar */}
@@ -660,7 +813,7 @@ export function AlumniCampusMapSection({
 
           {/* Map Viewport */}
           <div
-            className={`relative w-full h-[390px] sm:h-[510px] bg-[#eef3f8] ${
+            className={`relative isolate z-0 w-full h-[390px] sm:h-[510px] bg-[#eef3f8] ${
               basemap === "SOFT" ? "map-tiles-soft" : ""
             }`}
           >

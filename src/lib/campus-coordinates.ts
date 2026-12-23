@@ -69,11 +69,36 @@ export const PATHWAY_MAP_COLORS: Record<
   },
 };
 
-export function buildCampusMapClusters(records: AlumniRecord[]): CampusMapCluster[] {
+export interface GeocodeOverride {
+  lat: number;
+  lng: number;
+  city?: string;
+  country?: string;
+  region?: MapRegionScope;
+}
+
+export function buildCampusMapClusters(
+  records: AlumniRecord[],
+  geoOverrides?: Record<string, GeocodeOverride>
+): CampusMapCluster[] {
   const map = new Map<string, CampusMapCluster>();
 
   for (const rec of records) {
-    const geo = resolveCampusCoordinate(rec.institution, rec.location, rec.pathway);
+    const baseGeo = resolveCampusCoordinate(rec.institution, rec.location, rec.pathway);
+    const override =
+      (baseGeo.id.startsWith("fb-") || baseGeo.id.startsWith("custom-")) && geoOverrides
+        ? geoOverrides[baseGeo.id]
+        : undefined;
+    const geo = override
+      ? {
+          ...baseGeo,
+          lat: override.lat,
+          lng: override.lng,
+          city: override.city || baseGeo.city,
+          country: override.country || baseGeo.country,
+          region: override.region || baseGeo.region,
+        }
+      : baseGeo;
     let cluster = map.get(geo.id);
     if (!cluster) {
       cluster = {

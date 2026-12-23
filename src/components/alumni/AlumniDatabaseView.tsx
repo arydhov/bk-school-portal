@@ -47,7 +47,10 @@ interface AlumniDatabaseViewProps {
   onAddNewOption: (category: keyof DropdownOptions, val: string) => void;
   onRefreshData?: () => void;
   isRefreshing?: boolean;
-  onSaveAlumni: (record: AlumniRecord, isNew: boolean) => void;
+  onSaveAlumni: (
+    record: AlumniRecord,
+    isNew: boolean
+  ) => Promise<AlumniRecord | null | void> | void;
   onBulkImportAlumni?: (
     records: Partial<AlumniRecord>[],
     skipDuplicates?: boolean
@@ -179,6 +182,7 @@ export function AlumniDatabaseView({
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [detailAlumni, setDetailAlumni] = useState<AlumniRecord | null>(null);
+  const [lastSavedAlumni, setLastSavedAlumni] = useState<AlumniRecord | null>(null);
 
   const [showFormModal, setShowFormModal] = useState(false);
   const [editingAlumni, setEditingAlumni] = useState<AlumniRecord | null>(null);
@@ -341,7 +345,7 @@ export function AlumniDatabaseView({
     if (derived) setFormCohort(derived);
   };
 
-  const handleSave = (e: React.FormEvent) => {
+  const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!formName.trim() || !formInstitution.trim() || !formMajorOrRole.trim()) return;
 
@@ -360,7 +364,9 @@ export function AlumniDatabaseView({
       notes: formNotes.trim(),
     };
 
-    onSaveAlumni(record, !editingAlumni);
+    const saved = await onSaveAlumni(record, !editingAlumni);
+    if (saved === null) return;
+    setLastSavedAlumni(saved || record);
     setShowFormModal(false);
     setEditingAlumni(null);
   };
@@ -693,6 +699,7 @@ export function AlumniDatabaseView({
       {activeTab === "MAP" && (
         <AlumniCampusMapSection
           alumni={alumni}
+          focusAlumni={lastSavedAlumni}
           onInspectAlumni={(rec) => setDetailAlumni(rec)}
         />
       )}
@@ -1115,7 +1122,7 @@ export function AlumniDatabaseView({
       {/* Detail Alumni Modal */}
       {detailAlumni && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4"
+          className="fixed inset-0 z-[100] flex items-center justify-center p-4"
           style={{ background: "rgba(67, 89, 113, 0.45)" }}
         >
           <div
@@ -1218,7 +1225,7 @@ export function AlumniDatabaseView({
       {/* Add / Edit Alumni Modal */}
       {showFormModal && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4"
+          className="fixed inset-0 z-[100] flex items-center justify-center p-4"
           style={{ background: "rgba(67, 89, 113, 0.45)" }}
         >
           <div
@@ -1420,7 +1427,7 @@ export function AlumniDatabaseView({
       {/* Bulk CSV Import Modal (BK Only) */}
       {showImportModal && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4"
+          className="fixed inset-0 z-[100] flex items-center justify-center p-4"
           style={{ background: "rgba(67, 89, 113, 0.45)" }}
         >
           <div

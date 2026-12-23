@@ -638,7 +638,7 @@ export default function HomePage() {
                     };
                     if (!res.ok) {
                       showToast(json.error || "Gagal menyimpan data alumni.", true);
-                      return;
+                      return null;
                     }
                     if (isNew) {
                       setAlumni((prev) => [json.alumni, ...prev]);
@@ -651,8 +651,10 @@ export default function HomePage() {
                     }
                     handleAddNewOption("classes", json.alumni.lastClass);
                     void refreshPortalData(true);
+                    return json.alumni;
                   } catch {
                     showToast("Gagal terhubung ke server.", true);
+                    return null;
                   }
                 }}
                 onBulkImportAlumni={async (records, skipDuplicates = true) => {

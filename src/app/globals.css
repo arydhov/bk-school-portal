@@ -119,6 +119,8 @@ body {
 }
 .leaflet-container {
   position: relative;
+  isolation: isolate;
+  z-index: 0;
   overflow: hidden;
   background: #eef3f8;
   outline-offset: 1px;

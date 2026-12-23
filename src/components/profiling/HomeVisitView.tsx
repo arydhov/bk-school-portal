@@ -556,7 +556,7 @@ export function HomeVisitView({
       {/* Lightbox Photo Preview */}
       {previewPhotoUrl && (
         <div
-          className="fixed inset-0 z-[60] flex items-center justify-center p-4"
+          className="fixed inset-0 z-[110] flex items-center justify-center p-4"
           style={{ background: "rgba(0,0,0,0.75)" }}
           onClick={() => setPreviewPhotoUrl(null)}
         >
@@ -579,7 +579,7 @@ export function HomeVisitView({
       {/* Create / Edit Modal */}
       {showModal && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4"
+          className="fixed inset-0 z-[100] flex items-center justify-center p-4"
           style={{ background: "rgba(67, 89, 113, 0.45)" }}
         >
           <div
