@@ -422,7 +422,7 @@ export function CounselingAnalyticsView({ reports }: CounselingAnalyticsViewProp
             Rekapitulasi &amp; Grafik Konseling
           </h2>
           <p className="text-sm mt-0.5" style={{ color: "#697a8d" }}>
-            Visualisasi otomatis grafik rekapitulasi semester (CHART RK) &amp; laporan bulanan SAC GIS 2.
+            Visualisasi rekapitulasi konseling semester &amp; laporan bulanan Student Advisor Center.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2 shrink-0">

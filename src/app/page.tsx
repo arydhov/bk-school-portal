@@ -716,7 +716,7 @@ export default function HomePage() {
           {/* Compact Sneat Footer */}
           <footer className="pt-8 pb-2 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs print:hidden" style={{ color: "#a1acb8" }}>
             <span>&copy; 2026 Student Advisor Center &middot; Annual Counseling Record</span>
-            <span>Powered by Supabase &amp; Cloudflare Workers</span>
+            <span>SMA Global Islamic School 2 Serpong</span>
           </footer>
         </div>
       </div>

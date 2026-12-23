@@ -4,12 +4,7 @@ import { matchKnownCampus } from "@/lib/campus-registry";
 export const SUB_PATHWAY_OPTIONS: string[] = [
   "SNBP",
   "SNBT",
-  "Mandiri / SM",
-  "IUP / PPKB / TS",
-  "International Admission",
-  "Beasiswa / Scholarship",
-  "Reguler PTS",
-  "Kedinasan",
+  "Mandiri",
 ];
 
 // Angkatan 1 graduated 2017 -> Angkatan 10 graduates 2026

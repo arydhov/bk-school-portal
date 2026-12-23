@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { sbInsert, sbSelect } from "@/lib/supabase-rest";
 import { getSessionUser } from "@/lib/auth";
 import { extractR2KeyFromFileUrl, uploadDataUrlToR2 } from "@/lib/storage/r2";
+import { isLegacyOrInvalidClass } from "@/lib/taxonomy";
 
 const UUID_REGEX =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -78,11 +79,13 @@ export async function POST(req: Request) {
     }
 
     await Promise.all([
-      sbInsert(
-        "classes",
-        { grade_level: className.split(" ")[0] || "XII", class_name: className },
-        { onConflict: "class_name", ignoreDuplicates: true }
-      ),
+      !isLegacyOrInvalidClass(className)
+        ? sbInsert(
+            "classes",
+            { grade_level: className.split(" ")[0] || "XII", class_name: className },
+            { onConflict: "class_name", ignoreDuplicates: true }
+          )
+        : Promise.resolve(),
       sbInsert(
         "homeroom_teachers",
         { full_name: homeroomTeacher, created_by: sessionUser.id },
@@ -229,8 +232,8 @@ export async function POST(req: Request) {
       notifValues.push({
         user_id: bod.id,
         report_id: createdReport.id,
-        title: `Laporan Kasus [${createdReport.problem_level}] - ${resolvedStudent.class_name}`,
-        message: `Kasus baru: ${resolvedStudent.full_name} (${resolvedStudent.class_name}) oleh ${sessionUser.fullName}.`,
+        title: `Laporan Konseling [${createdReport.problem_level}] - ${resolvedStudent.class_name}`,
+        message: `Catatan konseling baru: ${resolvedStudent.full_name} (${resolvedStudent.class_name}) oleh ${sessionUser.fullName}.`,
         is_read: false,
       });
     }

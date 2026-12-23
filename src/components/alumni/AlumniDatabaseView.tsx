@@ -312,14 +312,16 @@ export function AlumniDatabaseView({
 
   const openEditModal = (record: AlumniRecord) => {
     const parsedCohort = getAlumniCohort(record) || 10;
-    const parsedSub = getAlumniSubPathway(record);
+    const bucket = normalizePtnBucket(getAlumniSubPathway(record));
+    const normalizedSub =
+      bucket === "SNBP" ? "SNBP" : bucket === "SNBT" ? "SNBT" : "Mandiri";
     setEditingAlumni(record);
     setFormName(record.fullName);
     setFormYear(record.graduationYear);
     setFormCohort(parsedCohort);
     setFormClass(record.lastClass);
     setFormPathway(record.pathway);
-    setFormSubPathway(parsedSub);
+    setFormSubPathway(normalizedSub);
     setFormInstitution(record.institution);
     setFormMajorOrRole(record.majorOrRole);
     setFormLocation(record.location);
@@ -350,7 +352,7 @@ export function AlumniDatabaseView({
       cohort: formCohort,
       lastClass: formClass.trim(),
       pathway: formPathway,
-      subPathway: formSubPathway.trim() || "Mandiri / SM",
+      subPathway: formSubPathway.trim() || "Mandiri",
       institution: formInstitution.trim(),
       majorOrRole: formMajorOrRole.trim(),
       location: formLocation.trim() || "Indonesia",
@@ -531,7 +533,7 @@ export function AlumniDatabaseView({
               disabled={isRefreshing}
               className="flex items-center justify-center px-3.5 py-2 rounded-md border border-[#d9dee3] bg-white hover:bg-[#f5f5f9] text-xs font-semibold disabled:opacity-60 cursor-pointer"
               style={{ color: "#566a7f" }}
-              title="Tarik data terbaru dari database Supabase"
+              title="Muat ulang data terbaru"
             >
               <RefreshCw
                 className={`w-3.5 h-3.5 mr-1.5 ${isRefreshing ? "animate-spin text-[#696cff]" : ""}`}

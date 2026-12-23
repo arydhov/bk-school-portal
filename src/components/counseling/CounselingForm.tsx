@@ -516,7 +516,7 @@ export function CounselingForm({
 
         {/* Section 5: Upload Bukti Foto */}
         <div className="sneat-card p-6">
-          {sectionHeader(5, "Bukti Konseling (Foto Dokumentasi — Cloudflare R2)")}
+          {sectionHeader(5, "Bukti Konseling (Foto Dokumentasi)")}
           <div className="space-y-4">
             <input
               ref={fileInputRef}
@@ -553,7 +553,7 @@ export function CounselingForm({
               </div>
               <p className="text-sm font-semibold" style={{ color: "#384551" }}>
                 {isUploadingPhoto
-                  ? "Mengunggah foto ke Cloudflare R2..."
+                  ? "Mengunggah foto dokumentasi..."
                   : "Klik atau seret foto ke sini untuk mengunggah"}
               </p>
               <p className="text-xs mt-1" style={{ color: "#a1acb8" }}>

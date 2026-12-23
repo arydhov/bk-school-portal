@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { sbInsert, sbUpdate } from "@/lib/supabase-rest";
 import { getSessionUser } from "@/lib/auth";
+import { isLegacyOrInvalidClass } from "@/lib/taxonomy";
 
 interface DbStudentRow {
   id: string;
@@ -45,7 +46,7 @@ export async function PUT(
     const homeroomTeacher = String(body.homeroomTeacher || "").trim();
 
     await Promise.all([
-      className
+      className && !isLegacyOrInvalidClass(className)
         ? sbInsert(
             "classes",
             { grade_level: className.split(" ")[0] || "XII", class_name: className },

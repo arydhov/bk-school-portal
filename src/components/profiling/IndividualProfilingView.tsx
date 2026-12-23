@@ -81,7 +81,7 @@ export function IndividualProfilingView({
   const [formName, setFormName] = useState("");
   const [formClass, setFormClass] = useState("");
   const [formTeacher, setFormTeacher] = useState("");
-  const [formLearningStyle, setFormLearningStyle] = useState<Student["learningStyle"]>("Visual");
+  const [formLearningStyle, setFormLearningStyle] = useState<string>("");
   const [formInterests, setFormInterests] = useState("");
   const [formCareerGoal, setFormCareerGoal] = useState("");
   const [formPersonalityNotes, setFormPersonalityNotes] = useState("");
@@ -117,7 +117,7 @@ export function IndividualProfilingView({
     setFormName("");
     setFormClass(options.classes[0] || "");
     setFormTeacher(options.homeroomTeachers[0] || "");
-    setFormLearningStyle("Visual");
+    setFormLearningStyle("");
     setFormInterests("");
     setFormCareerGoal("");
     setFormPersonalityNotes("");
@@ -132,7 +132,7 @@ export function IndividualProfilingView({
     setFormName(student.fullName);
     setFormClass(student.className);
     setFormTeacher(student.homeroomTeacher);
-    setFormLearningStyle(student.learningStyle || "Visual");
+    setFormLearningStyle(student.learningStyle || "");
     setFormInterests(student.interests || "");
     setFormCareerGoal(student.careerGoal || "");
     setFormPersonalityNotes(student.personalityNotes || "");
@@ -153,7 +153,7 @@ export function IndividualProfilingView({
       programType: "FULLDAY",
       homeroomTeacher: formTeacher.trim(),
       parentId: isCreatingNew ? undefined : activeStudent?.parentId,
-      learningStyle: formLearningStyle,
+      learningStyle: (formLearningStyle as Student["learningStyle"]) || undefined,
       interests: formInterests.trim(),
       careerGoal: formCareerGoal.trim(),
       personalityNotes: formPersonalityNotes.trim(),
@@ -183,12 +183,12 @@ export function IndividualProfilingView({
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 print:hidden">
         <div>
           <h2 className="text-xl font-semibold" style={{ color: "#384551" }}>
-            Individual Profiling &amp; Follow Up Kasus
+            Individual Profiling &amp; Tindak Lanjut
           </h2>
           <p className="text-sm mt-0.5" style={{ color: "#697a8d" }}>
             {userRole === "WALI_MURID"
-              ? "Profil perkembangan akademik, minat karir, riwayat bimbingan, dan laporan kunjungan rumah anak Anda."
-              : "Rekam profil siswa, berita acara rapat penanganan kasus (Case Conference), dan laporan Home Visit."}
+              ? "Profil perkembangan akademik, minat studi lanjut, riwayat bimbingan, dan laporan kunjungan rumah anak Anda."
+              : "Rekam profil siswa, berita acara rapat bimbingan & tindak lanjut, serta laporan Home Visit."}
           </p>
         </div>
         {userRole === "BK" && activeTab === "PROFILE" && (
@@ -238,7 +238,7 @@ export function IndividualProfilingView({
             }
           >
             <Gavel className="w-4 h-4" />
-            <span>Rapat Kasus &amp; Follow Up ({caseConferences.length})</span>
+            <span>Berita Acara &amp; Tindak Lanjut ({caseConferences.length})</span>
           </button>
         )}
 
@@ -390,9 +390,6 @@ export function IndividualProfilingView({
                       </h3>
                       <span className="text-xs font-semibold px-2.5 py-0.5 rounded bg-label-primary">
                         {activeStudent.className}
-                      </span>
-                      <span className="text-xs font-semibold px-2.5 py-0.5 rounded bg-label-info">
-                        {activeStudent.programType || "FULLDAY"}
                       </span>
                     </div>
                     <p className="text-xs mt-1" style={{ color: "#697a8d" }}>
@@ -678,9 +675,10 @@ export function IndividualProfilingView({
                   </label>
                   <select
                     value={formLearningStyle}
-                    onChange={(e) => setFormLearningStyle(e.target.value as Student["learningStyle"])}
+                    onChange={(e) => setFormLearningStyle(e.target.value)}
                     className="sneat-input px-3.5 py-2.5 text-sm"
                   >
+                    <option value="">Belum Dipetakan</option>
                     <option value="Visual">Visual</option>
                     <option value="Auditori">Auditori</option>
                     <option value="Kinestetik">Kinestetik</option>

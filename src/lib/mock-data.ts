@@ -1,11 +1,4 @@
-import {
-  Student,
-  User,
-  CounselingReport,
-  AppNotification,
-  DropdownOptions,
-  AlumniRecord,
-} from "@/types";
+import { DropdownOptions } from "@/types";
 import {
   OFFICIAL_ASPECTS,
   OFFICIAL_INDICATORS,
@@ -29,10 +22,3 @@ export const INITIAL_DROPDOWN_OPTIONS: DropdownOptions = {
   classes: [...OFFICIAL_CLASSES],
   homeroomTeachers: [...OFFICIAL_HOMEROOM_TEACHERS],
 };
-
-// Dummy records removed: live portal loads 100% real data from Supabase.
-export const MOCK_USERS: User[] = [];
-export const MOCK_STUDENTS: Student[] = [];
-export const INITIAL_ALUMNI: AlumniRecord[] = [];
-export const INITIAL_REPORTS: CounselingReport[] = [];
-export const INITIAL_NOTIFICATIONS: AppNotification[] = [];

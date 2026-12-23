@@ -88,7 +88,7 @@ export function LoginPage({ onLoginSuccess }: LoginPageProps) {
               Bimbingan Konseling &amp; Profiling Siswa
             </p>
             <p className="mt-2.5 text-sm leading-relaxed" style={{ color: "#697a8d" }}>
-              Pantau perkembangan siswa, rekam Berita Acara Pemeriksaan (BAP), dokumentasi bukti konseling, dan sebaran karir alumni secara terstruktur dan transparan.
+              Pantau perkembangan siswa, rekam Berita Acara Pemeriksaan (BAP), dokumentasi bukti konseling, dan sebaran studi lanjut alumni secara terstruktur dan transparan.
             </p>
           </div>
 
@@ -124,7 +124,7 @@ export function LoginPage({ onLoginSuccess }: LoginPageProps) {
                 Database Alumni
               </p>
               <p className="text-[11px] mt-0.5" style={{ color: "#a1acb8" }}>
-                PTN, LN &amp; Karir
+                PTN, PTS &amp; Study Abroad
               </p>
             </div>
           </div>
@@ -268,9 +268,9 @@ export function LoginPage({ onLoginSuccess }: LoginPageProps) {
           <div className="mt-7 p-4 rounded-lg bg-[#f5f5f9] border border-[#eceef1] flex items-start gap-2.5 text-xs">
             <ShieldCheck className="w-4 h-4 text-[#696cff] shrink-0 mt-0.5" />
             <p style={{ color: "#697a8d" }}>
-              <strong>Akses Terlindungi:</strong> Portal ini terhubung dengan data riil{" "}
-              <em>Student Advisor Center (SAC)</em> dan hanya dapat diakses menggunakan akun resmi
-              Guru BK, Pimpinan Sekolah (BOD), serta Orang Tua/Wali Murid terdaftar.
+              <strong>Akses Terlindungi:</strong> Portal resmi{" "}
+              <em>Student Advisor Center (SAC)</em> untuk Guru BK, Pimpinan Sekolah, serta Orang
+              Tua/Wali Murid terdaftar.
             </p>
           </div>
         </div>

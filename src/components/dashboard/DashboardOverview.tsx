@@ -142,13 +142,16 @@ export function DashboardOverview({
     homeroomCounts.set(s.homeroomTeacher, (homeroomCounts.get(s.homeroomTeacher) || 0) + 1);
   }
   const staffSummary = [
-    ...Array.from(counselorCounts.entries()).map(([name, count]) => ({
-      name,
-      role: "Konselor BK",
-      metric: `${count} Laporan`,
-      badge: "bg-label-primary",
-    })),
+    ...Array.from(counselorCounts.entries())
+      .sort((a, b) => b[1] - a[1])
+      .map(([name, count]) => ({
+        name,
+        role: "Konselor BK",
+        metric: `${count} Laporan`,
+        badge: "bg-label-primary",
+      })),
     ...Array.from(homeroomCounts.entries())
+      .sort((a, b) => b[1] - a[1])
       .slice(0, 3)
       .map(([name, count]) => ({
         name,
@@ -611,8 +614,8 @@ export function DashboardOverview({
 
             <p className="text-xs leading-relaxed mb-4" style={{ color: "#697a8d" }}>
               {currentUser.role === "BK"
-                ? "Catat konseling baru, tambahkan siswa/wali kelas langsung dari form, dan unggah foto bukti konseling terenkripsi ke Cloudflare R2."
-                : "Seluruh riwayat konseling, status penanganan, dan dokumentasi bukti tersimpan real-time dan dapat dipantau kapan saja."}
+                ? "Catat konseling baru, tambahkan siswa/wali kelas langsung dari form, dan unggah foto dokumentasi bukti konseling secara aman dan terpusat."
+                : "Seluruh riwayat konseling, status penanganan, dan dokumentasi bukti tersimpan terpusat dan dapat dipantau kapan saja."}
             </p>
 
             <div className="grid grid-cols-2 gap-3 mb-5">

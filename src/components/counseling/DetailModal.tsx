@@ -45,11 +45,6 @@ export function DetailModal({ report, onClose }: DetailModalProps) {
               >
                 {report.problemLevel}
               </span>
-              {report.programType && (
-                <span className="text-[11px] px-2 py-0.5 rounded font-semibold bg-label-info">
-                  {report.programType}
-                </span>
-              )}
             </div>
             <h2 className="text-lg font-semibold" style={{ color: "#384551" }}>
               {report.studentName}
