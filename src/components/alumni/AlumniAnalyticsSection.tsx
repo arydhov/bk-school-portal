@@ -4,7 +4,6 @@ import React, { useEffect, useMemo, useState } from "react";
 import { AlumniRecord } from "@/types";
 import {
   DedupeFilterMode,
-  analyzeAlumniDuplicates,
   dedupeAlumniRecords,
   getAlumniCohort,
   getAlumniSubPathway,
@@ -26,7 +25,6 @@ import {
   Filter,
   Globe,
   GraduationCap,
-  Info,
   Printer,
   Search,
   ShieldCheck,
@@ -53,9 +51,6 @@ export function AlumniAnalyticsSection({
     window.addEventListener("resize", check);
     return () => window.removeEventListener("resize", check);
   }, []);
-
-  // ========================== LIVE DATABASE COMPUTATION ==========================
-  const liveDuplicateSummary = useMemo(() => analyzeAlumniDuplicates(alumni), [alumni]);
 
   const dedupedLiveAlumni = useMemo(
     () => dedupeAlumniRecords(alumni, dedupeMode),
@@ -519,35 +514,7 @@ export function AlumniAnalyticsSection({
         </div>
       </div>
 
-      {/* Duplicate Audit Banner */}
-      <div
-        className="rounded-lg px-4 py-3 flex items-start gap-2.5 text-xs border"
-        style={{
-          background: dedupeMode === "RAW" ? "#fff8ec" : "#f4f5ff",
-          borderColor: dedupeMode === "RAW" ? "#ffe3b3" : "#dcdfff",
-          color: "#384551",
-        }}
-      >
-        <Info
-          className="w-4 h-4 shrink-0 mt-0.5"
-          style={{ color: dedupeMode === "RAW" ? "#d97706" : "#696cff" }}
-        />
-        <div className="space-y-1">
-          <p>
-            <strong>{filteredLiveAlumni.length} entri ditampilkan</strong> dari total{" "}
-            <b>{alumni.length}</b> data alumni (Angkatan {liveCohorts[0] || 1}–
-            {liveCohorts[liveCohorts.length - 1] || 10}, jalur PTN, PTS, Study Abroad, dan Kedinasan).{" "}
-            <b>{liveDuplicateSummary.duplicateStudentCount}</b> siswa tercatat diterima di lebih dari 1 kampus
-            (Multi-LoA)
-            {liveDuplicateSummary.exactSameCampusRowsCount > 0
-              ? `, ${liveDuplicateSummary.exactSameCampusRowsCount} baris duplikat persis disaring otomatis`
-              : ""}
-            .
-          </p>
-        </div>
-      </div>
-
-        <div className="space-y-6">
+      <div className="space-y-6">
           {/* Row 1: Top 10 Campuses & Pathway Distribution (or Per-Cohort Trend when filtered by 1 Pathway) */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
             <ChartCard

@@ -930,8 +930,7 @@ export function AlumniCampusMapSection({
         <Filter className="w-3.5 h-3.5 text-[#a1acb8] shrink-0" />
         <span>
           Menampilkan <strong className="text-[#384551]">{totalMappedAlumni}</strong> alumni pada{" "}
-          <strong className="text-[#384551]">{clusters.length}</strong> titik lokasi kampus (otomatis
-          tersinkron dengan data baru yang ditambahkan Guru BK).
+          <strong className="text-[#384551]">{clusters.length}</strong> titik lokasi kampus.
         </span>
       </div>
     </div>
