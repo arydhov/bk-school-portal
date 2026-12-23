@@ -1129,7 +1129,7 @@ export function CounselingAnalyticsView({ reports }: CounselingAnalyticsViewProp
       <div className="sneat-card p-4 flex flex-wrap items-center justify-between gap-2 text-xs print:hidden" style={{ color: "#697a8d" }}>
         <span className="flex items-center gap-1.5">
           <BarChart3 className="w-4 h-4" style={{ color: "#696cff" }} />
-          Seluruh grafik dihitung otomatis dari database Supabase &middot; klik ikon unduh pada sudut kanan atas kartu untuk menyimpan gambar PNG.
+          Seluruh grafik otomatis menyesuaikan filter aktif &middot; klik ikon unduh pada sudut kanan atas kartu untuk menyimpan gambar PNG.
         </span>
       </div>
     </div>

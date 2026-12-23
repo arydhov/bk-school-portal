@@ -575,7 +575,7 @@ export function AlumniDatabaseView({
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="sneat-card p-5">
           <p className="text-xs font-medium uppercase tracking-wider" style={{ color: "#a1acb8" }}>
-            Alumni Terdata (Live DB)
+            Total Alumni Terdata
           </p>
           <p className="text-2xl font-semibold mt-1" style={{ color: "#384551" }}>
             {totalAlumni}

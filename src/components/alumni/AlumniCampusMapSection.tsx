@@ -487,9 +487,9 @@ export function AlumniCampusMapSection({
                 onChange={(e) => setDedupeMode(e.target.value as DedupeFilterMode)}
                 className="bg-transparent text-xs font-semibold text-[#384551] focus:outline-none cursor-pointer pr-1 max-w-full truncate leading-normal"
               >
-                <option value="EXACT_CAMPUS">Mode: Nama + Kampus Unik</option>
-                <option value="STRICT_STUDENT">Mode: 1 Siswa = 1 Entri</option>
-                <option value="RAW">Mode: Data Mentah Excel</option>
+                <option value="EXACT_CAMPUS">Mode: Nama + Kampus Unik (Termasuk Multi-LoA)</option>
+                <option value="STRICT_STUDENT">Mode: 1 Siswa = 1 Kampus Utama</option>
+                <option value="RAW">Mode: Semua Entri ({alumni.length})</option>
               </select>
             </div>
 
