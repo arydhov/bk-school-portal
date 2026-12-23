@@ -57,7 +57,7 @@ export function Navbar({
   const badge = roleBadge[currentUser.role];
 
   return (
-    <header className="sticky top-3 z-30 sneat-navbar px-4 sm:px-5 h-[60px] flex items-center justify-between gap-3">
+    <header className="sticky top-3 z-30 print:hidden sneat-navbar px-4 sm:px-5 h-[60px] flex items-center justify-between gap-3">
       {/* Left: Hamburger + Search */}
       <div className="flex items-center gap-3 flex-1 min-w-0">
         <button

@@ -334,8 +334,7 @@ export default function HomePage() {
       >
         <div className="max-w-[1440px] w-full mx-auto px-4 sm:px-6 pt-3 pb-8 flex-1 flex flex-col">
           {/* Floating Detached Navbar */}
-          <div className="print:hidden">
-            <Navbar
+          <Navbar
             currentUser={loggedInUser}
             notifications={notifications}
             searchQuery={globalSearch}
@@ -358,7 +357,6 @@ export default function HomePage() {
             }}
             onLogout={handleLogout}
           />
-          </div>
 
           {/* Floating Toast Feedback */}
           {toastMessage && (
